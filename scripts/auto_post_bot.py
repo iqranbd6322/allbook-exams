@@ -563,11 +563,38 @@ def generate_thumbnail(topic: dict) -> Path:
     return out_path
 
 
+def normalize_meta_description(raw_desc: str, topic: dict) -> str:
+    """Ensure Bengali SEO meta description is cleanly within 130-140 characters."""
+    text = re.sub(r"\s+", " ", str(raw_desc or "").strip())
+    if len(text) < 120:
+        fallback = f"{topic['title']} — সহজ নিয়ম, গুরুত্বপূর্ণ চার্ট ও বিগত সালের প্রশ্নোত্তর সমাধান পড়ুন AllBook.bd-এ।"
+        text = (text + " " + fallback).strip() if text else fallback
+        text = re.sub(r"\s+", " ", text)
+
+    # Pad gently if under 130 chars
+    if len(text) < 130:
+        addon = " বিসিএস, প্রাইমারি ও সরকারি চাকরির ফ্রি প্রস্তুতি নোট পড়ুন AllBook.bd-এ।"
+        text = (text.rstrip("।") + "।" + addon).strip()
+
+    # Trim on whole-word boundary so it stays within 130-140 chars
+    if len(text) > 140:
+        words = text.split()
+        out = ""
+        for w in words:
+            cand = (out + " " + w).strip()
+            if len(cand) <= 139:
+                out = cand
+            else:
+                break
+        text = (out or text[:139]).rstrip(" ,;:-—–") + "।"
+    return text
+
+
 def render_fixed_article_html(topic: dict, content: dict) -> str:
     """
     ONE fixed, uniform AllBook.bd HTML/CSS template for every single post.
     Ensures every post shares the exact same Emerald-Teal (#097969) design,
-    clean typography, responsive table, Q&A cards, FAQ boxes, and internal tool links.
+    130-140 char Bengali SEO description, responsive table, Q&A cards, FAQ boxes, and internal tool links.
     """
     esc = html_lib.escape
 
@@ -578,15 +605,35 @@ def render_fixed_article_html(topic: dict, content: dict) -> str:
     if not intro_paras:
         intro_paras = [f"{topic['title']} — বাংলাদেশের সকল সরকারি চাকরির পরীক্ষার জন্য অত্যন্ত গুরুত্বপূর্ণ একটি অধ্যায়।"]
 
+    meta_desc = normalize_meta_description(content.get("meta_description") or intro_paras[0], topic)
+    print(f"[SEO META DESC ({len(meta_desc)} chars)] {meta_desc}")
+
+    thumb_url = f"{RAW_BASE}/thumbs/{topic['slug']}.webp"
+    ld_json = json.dumps(
+        {
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            "headline": topic["title"],
+            "description": meta_desc,
+            "image": thumb_url,
+            "author": {"@type": "Organization", "name": "AllBook.bd"},
+            "publisher": {"@type": "Organization", "name": "AllBook.bd"},
+            "inLanguage": "bn",
+        },
+        ensure_ascii=False,
+    )
+
     parts: list[str] = [
-        f'<div style="font-family:\'Kohinoor Bangla\',\'Hind Siliguri\',sans-serif;line-height:1.9;color:{BRAND_TEXT};font-size:16.5px;">'
+        f'<script type="application/ld+json">{ld_json}</script>',
+        f'<div style="font-family:\'Kohinoor Bangla\',\'Hind Siliguri\',sans-serif;line-height:1.9;color:{BRAND_TEXT};font-size:16.5px;">',
     ]
 
-    # Intro + <!--more--> immediately after first paragraph
-    parts.append(f'  <p style="margin:0 0 14px 0;">{esc(intro_paras[0])}</p>')
+    # Lead 130-140 char SEO description paragraph + <!--more--> so Blogger auto-description & og:description match exactly
+    parts.append(f'  <p style="margin:0 0 14px 0;font-weight:500;">{esc(meta_desc)}</p>')
     parts.append("  <span><!--more--></span>")
-    for p in intro_paras[1:]:
-        parts.append(f'  <p style="margin:0 0 14px 0;">{esc(p)}</p>')
+    for p in intro_paras:
+        if p != meta_desc:
+            parts.append(f'  <p style="margin:0 0 14px 0;">{esc(p)}</p>')
 
     # Main Content Sections
     for idx, sec in enumerate(content.get("sections", []), start=1):
@@ -826,6 +873,7 @@ def generate_article_html(topic: dict) -> str:
 3. মোট লেখা যেন সমৃদ্ধ ও বিস্তারিত (৮০০–১০০০ শব্দ) হয়।
 4. JSON-এর ঠিক এই কাঠামো অনুসরণ করো:
 {{
+  "meta_description": "ঠিক ১৩০ থেকে ১৪০ বর্ণের (characters) মধ্যে মূল কিওয়ার্ডসহ আকর্ষণীয় বাংলা SEO মেটা ডেসক্রিপশন।",
   "intro": ["২-৩ লাইনের আকর্ষণীয় প্রথম অনুচ্ছেদ", "দ্বিতীয় অনুচ্ছেদ (এই আর্টিকেলে কী থাকছে)"],
   "sections": [
     {{
