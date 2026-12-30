@@ -962,9 +962,15 @@ def share_to_channels(title: str, post_url: str):
     wa_id = os.environ.get("GREEN_API_ID", "").strip()
     wa_token = os.environ.get("GREEN_API_TOKEN", "").strip()
     wa_group = os.environ.get("WHATSAPP_GROUP_ID", "").strip()
+    wa_api_url = os.environ.get("GREEN_API_URL", "").strip().rstrip("/")
     if wa_id and wa_token and wa_group:
         try:
-            url = f"https://api.green-api.com/waInstance{wa_id}/sendMessage/{wa_token}"
+            if not wa_api_url:
+                if len(wa_id) >= 10 and wa_id[:4].isdigit():
+                    wa_api_url = f"https://{wa_id[:4]}.api.greenapi.com"
+                else:
+                    wa_api_url = "https://api.green-api.com"
+            url = f"{wa_api_url}/waInstance{wa_id}/sendMessage/{wa_token}"
             payload = {"chatId": wa_group, "message": msg}
             req = urllib.request.Request(
                 url,
@@ -973,7 +979,11 @@ def share_to_channels(title: str, post_url: str):
                 method="POST",
             )
             with urllib.request.urlopen(req, timeout=20) as r:
-                print(f"[WHATSAPP] Shared to group! Status: {r.status}")
+                resp_body = r.read().decode("utf-8", errors="replace")
+                print(f"[WHATSAPP] Shared to group! Status: {r.status} | {resp_body[:200]}")
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="replace")
+            print(f"[WHATSAPP WARN] HTTP {e.code}: {err_body[:300]}")
         except Exception as e:
             print(f"[WHATSAPP WARN] Could not share: {e}")
 
