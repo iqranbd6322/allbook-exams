@@ -1,12 +1,17 @@
 {
-  "published": [],
+  "published": [
+    "bangla-sandhi-bcs-primary-rules"
+  ],
   "queue": [
     {
       "slug": "bangla-sandhi-bcs-primary-rules",
       "thumbTitle": "BANGLA SANDHI RULES",
       "thumbSub": "BCS, PRIMARY & NTRCA SHORTCUTS",
       "title": "বাংলা সন্ধি বিচ্ছেদ: বিসিএস ও প্রাইমারি পরীক্ষার সেরা নিয়ম এবং বিগত ২০টি প্রশ্ন সমাধান",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "বাংলা ব্যাকরণের স্বরসন্ধি, ব্যঞ্জনসন্ধি ও বিসর্গ সন্ধির সহজ নিয়ম, টেবিল এবং বিসিএস ও প্রাইমারি পরীক্ষায় বারবার আসা ২০টি গুরুত্বপূর্ণ সন্ধি বিচ্ছেদ ও ব্যাখ্যা।"
     },
     {
@@ -14,7 +19,10 @@
       "thumbTitle": "BANGLA SAMAS GUIDE",
       "thumbSub": "EASY RECOGNITION & 20 JOB Q&A",
       "title": "সমাস চেনার সহজ উপায়: ৬ প্রকার সমাসের চার্ট ও সরকারি চাকরির বিগত ২০টি প্রশ্ন সমাধান",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "দ্বন্দ্ব, কর্মধারয়, তৎপুরুষ, বহুব্রীহি, দ্বিগু ও অব্যয়ীভাব সমাস চেনার সহজ টেকনিক, তুলনামূলক টেবিল এবং সরকারি চাকরিতে বারবার আসা ২০টি ব্যাসবাক্য ও ব্যাখ্যা।"
     },
     {
@@ -22,7 +30,10 @@
       "thumbTitle": "APPROPRIATE PREPOSITIONS",
       "thumbSub": "TOP 40 FOR BCS, BANK & PRIMARY",
       "title": "Appropriate Preposition: বিসিএস, ব্যাংক ও প্রাইমারির জন্য সবচেয়ে গুরুত্বপূর্ণ ৪০টি Preposition (উদাহরণসহ)",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "বাংলাদেশের সরকারি চাকরির পরীক্ষায় বারবার আসা ৪০টি Appropriate Preposition-এর বাংলা অর্থ, বাক্যে ব্যবহার (টেবিল আকারে) এবং ১৫টি বিগত সালের MCQ ও ব্যাখ্যা।"
     },
     {
@@ -30,7 +41,10 @@
       "thumbTitle": "PERCENTAGE & PROFIT LOSS",
       "thumbSub": "GOVT JOB MATH SHORTCUTS & SOLVE",
       "title": "শতকরা ও লাভ-ক্ষতির অঙ্ক: সরকারি চাকরির ১০টি শর্টকাট সূত্র ও বিগত প্রশ্ন সমাধান",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "প্রাইমারি, ব্যাংক ও বিসিএস পরীক্ষায় শতকরা এবং লাভ-ক্ষতি অধ্যায়ের ১০টি কার্যকর শর্টকাট টেকনিক, বেসিক ব্যাখ্যাসহ ১২টি গুরুত্বপূর্ণ অঙ্কের সমাধান।"
     },
     {
@@ -38,7 +52,10 @@
       "thumbTitle": "LIBERATION WAR 1971",
       "thumbSub": "COMPLETE BCS & GOVT JOB NOTES",
       "title": "বাংলাদেশের মুক্তিযুদ্ধ ১৯৭১: ১১টি সেক্টর, বীরশ্রেষ্ঠ ও চাকরির পরীক্ষার গুরুত্বপূর্ণ প্রশ্নোত্তর",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "মুক্তিযুদ্ধের ১১টি সেক্টর ও সেক্টর কমান্ডারদের টেবিল, ৭ জন বীরশ্রেষ্ঠের তালিকা, মুজিবনগর সরকার এবং বিসিএস ও প্রাইমারির ২৫টি গুরুত্বপূর্ণ প্রশ্নোত্তর।"
     },
     {
@@ -46,7 +63,10 @@
       "thumbTitle": "BAGDHARA & PHRASES",
       "thumbSub": "TOP 50 FOR PRIMARY & NTRCA",
       "title": "বাগধারা ও এককথায় প্রকাশ: প্রাইমারি, NTRCA ও বিসিএস-এর জন্য বাছাইকৃত ৫০টি প্রশ্নোত্তর",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "সরকারি চাকরির পরীক্ষায় সবচেয়ে বেশি কমন আসা ৩০টি বাগধারা (অর্থসহ) ও ২০টি এককথায় প্রকাশের গোছানো টেবিল এবং মনে রাখার কৌশল।"
     },
     {
@@ -54,7 +74,10 @@
       "thumbTitle": "NARRATION CHANGE GUIDE",
       "thumbSub": "DIRECT TO INDIRECT RULES & Q&A",
       "title": "Narration (Direct থেকে Indirect): সহজ নিয়ম, Tense পরিবর্তন চার্ট ও বিগত ১৫টি প্রশ্ন সমাধান",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "Assertive, Interrogative, Imperative, Optative ও Exclamatory বাক্যের Narration পরিবর্তনের সহজ চার্ট এবং সরকারি চাকরির ১৫টি বিগত প্রশ্ন ও ব্যাখ্যা।"
     },
     {
@@ -62,7 +85,10 @@
       "thumbTitle": "SIMPLE & COMPOUND INTEREST",
       "thumbSub": "BANK & PRIMARY MATH MASTERCLASS",
       "title": "সরল ও চক্রবৃদ্ধি মুনাফা (সুদকষা): ব্যাংক, বিসিএস ও প্রাইমারির জন্য সহজ সূত্র ও ১০টি অঙ্ক সমাধান",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "সরল মুনাফা (I=Pnr) ও চক্রবৃদ্ধি মুনাফার সূত্র, পার্থক্য বের করার শর্টকাট এবং ব্যাংক ও প্রাইমারি পরীক্ষায় আসা ১০টি বাছাইকৃত অঙ্কের ধাপে ধাপে সমাধান।"
     },
     {
@@ -70,7 +96,10 @@
       "thumbTitle": "BANGLADESH RIVERS & GEO",
       "thumbSub": "BCS & GOVT JOB GK MASTER NOTES",
       "title": "বাংলাদেশের নদ-নদী ও ভৌগোলিক অবস্থান: বিসিএস ও চাকরির পরীক্ষার সম্পূর্ণ সাধারণ জ্ঞান নোট",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "পদ্মা, মেঘনা, যমুনা, ব্রহ্মপুত্রসহ প্রধান নদ-নদীর উৎপত্তিস্থল, শাখা-প্রশাখা, সীমান্তবর্তী জেলা ও ভৌগোলিক গুরুত্বপূর্ণ তথ্যের পূর্ণাঙ্গ টেবিল ও ২০টি প্রশ্নোত্তর।"
     },
     {
@@ -78,7 +107,10 @@
       "thumbTitle": "ENGLISH IDIOMS & PHRASES",
       "thumbSub": "TOP 35 FOR BCS, BANK & NTRCA",
       "title": "English Idioms & Phrases: বিসিএস, ব্যাংক ও সরকারি চাকরির জন্য সেরা ৩৫টি Idioms (বাংলা অর্থসহ)",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "বিগত সালের বিসিএস, সমন্বিত ব্যাংক ও মন্ত্রণালয়ের পরীক্ষায় বারবার আসা ৩৫টি Idioms & Phrases-এর ইংরেজি ও বাংলা অর্থ, বাক্যে প্রয়োগ এবং ১০টি অনুশীলন MCQ।"
     },
     {
@@ -86,7 +118,10 @@
       "thumbTitle": "COMPUTER & ICT NOTES",
       "thumbSub": "BCS, BANK & OFFICE ASSISTANT",
       "title": "কম্পিউটার ও তথ্যপ্রযুক্তি (ICT): বিসিএস, ব্যাংক ও অফিস সহকারী পদের জন্য ৫০টি গুরুত্বপূর্ণ প্রশ্নোত্তর",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "কম্পিউটারের প্রজন্ম, ইনপুট-আউটপুট ডিভাইস, RAM/ROM, নেটওয়ার্কিং, MS Word/Excel শর্টকাট কী টেবিল এবং চাকরির পরীক্ষায় বারবার আসা ৫০টি গুরুত্বপূর্ণ তথ্য।"
     },
     {
@@ -94,7 +129,10 @@
       "thumbTitle": "BANGLA KAROK & BIVOKTI",
       "thumbSub": "EASY TRICKS & 20 JOB EXAMPLES",
       "title": "কারক ও বিভক্তি নির্ণয়ের সবচেয়ে সহজ উপায়: ৬ প্রকার কারকের উদাহরণ ও চাকরির বিগত প্রশ্ন সমাধান",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "কর্তৃ, কর্ম, করণ, সম্প্রদান, অপাদান ও অধিকরণ কারক চেনার ম্যাজিক প্রশ্ন পদ্ধতি, ৭ প্রকার বিভক্তির চার্ট এবং বিসিএস ও প্রাইমারির ২০টি বিগত উদাহরণ ও ব্যাখ্যা।"
     },
     {
@@ -102,7 +140,10 @@
       "thumbTitle": "UN & WORLD ORGANIZATIONS",
       "thumbSub": "INTERNATIONAL GK FOR BCS & BANK",
       "title": "জাতিসংঘ ও প্রধান আন্তর্জাতিক সংস্থা: সদর দপ্তর, প্রতিষ্ঠা সাল ও বিসিএস সাধারণ জ্ঞান নোট",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "UN, UNESCO, UNICEF, WHO, World Bank, IMF, WTO, SAARC, BIMSTEC, OIC-এর প্রতিষ্ঠা সাল, সদর দপ্তর ও সদস্য দেশের পূর্ণাঙ্গ টেবিল এবং ২০টি গুরুত্বপূর্ণ প্রশ্নোত্তর।"
     },
     {
@@ -110,7 +151,10 @@
       "thumbTitle": "CORRECT SPELLING GUIDE",
       "thumbSub": "TOP 50 MISSPELLED WORDS IN JOBS",
       "title": "English Correct Spelling: সরকারি চাকরির পরীক্ষায় বারবার আসা ৫০টি শুদ্ধ বানান ও মনে রাখার কৌশল",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "Committee, Lieutenant, Bureaucracy, Questionnaire, Millennium সহ চাকরির পরীক্ষায় সবচেয়ে বেশি আসা ৫০টি ইংরেজি বানান সিলেবল ভেঙে মনে রাখার টেকনিক ও অনুশীলন।"
     },
     {
@@ -118,7 +162,10 @@
       "thumbTitle": "GENERAL SCIENCE & VITAMINS",
       "thumbSub": "HUMAN BODY NOTES FOR BCS & DPE",
       "title": "সাধারণ বিজ্ঞান: মানবদেহ, ভিটামিন ও রোগব্যাধি — বিসিএস এবং প্রাইমারি পরীক্ষার সম্পূর্ণ নোট",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "ভিটামিন A, B, C, D, E, K-এর রাসায়নিক নাম, উৎস ও অভাবজনিত রোগের টেবিল, মানবদেহের রক্ত, হৃৎপিণ্ড ও হরমোন সংক্রান্ত ৩০টি গুরুত্বপূর্ণ প্রশ্নোত্তর।"
     },
     {
@@ -126,7 +173,10 @@
       "thumbTitle": "DAILY JOB MODEL TEST 02",
       "thumbSub": "15 MCQ WITH DETAILED ANSWERS",
       "title": "সরকারি চাকরি ও বিসিএস প্রস্তুতি: দৈনিক ফ্রি মডেল টেস্ট – ০২ (বাংলা, ইংরেজি, গণিত ও জিকে)",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "বিসিএস, প্রাইমারি, ব্যাংক ও NTRCA-এর জন্য বাংলা, ইংরেজি, গণিত ও সাধারণ জ্ঞান মিলিয়ে ১৫টি গুরুত্বপূর্ণ MCQ প্রশ্ন, সঠিক উত্তর এবং প্রতিটি প্রশ্নের বিস্তারিত ব্যাখ্যা।"
     },
     {
@@ -134,7 +184,10 @@
       "thumbTitle": "RABINDRANATH & NAZRUL",
       "thumbSub": "BANGLA LITERATURE FOR BCS & DPE",
       "title": "বাংলা সাহিত্য: রবীন্দ্রনাথ ঠাকুর ও কাজী নজরুল ইসলাম — বিসিএস ও চাকরির পরীক্ষার সম্পূর্ণ নোট",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "রবীন্দ্রনাথ ঠাকুর ও কাজী নজরুল ইসলামের প্রধান কাব্যগ্রন্থ, উপন্যাস, নাটক, ছোটগল্প, সম্পাদিত পত্রিকা ও গুরুত্বপূর্ণ তথ্যের টেবিল এবং ২০টি বিগত প্রশ্ন।"
     },
     {
@@ -142,7 +195,9 @@
       "thumbTitle": "NTRCA PRELI STUDY PLAN",
       "thumbSub": "100 MARKS SYLLABUS & PASS TIPS",
       "title": "শিক্ষক নিবন্ধন (NTRCA) প্রিলিমিনারি প্রস্তুতি: ১০০ নম্বরের মানবণ্টন, সিলেবাস ও পাস করার কৌশল",
-      "labels": ["Job Preparation"],
+      "labels": [
+        "Job Preparation"
+      ],
       "focus": "NTRCA প্রিলিমিনারি পরীক্ষার বাংলা ২৫, ইংরেজি ২৫, গণিত ২৫ ও সাধারণ জ্ঞান ২৫ নম্বরের বিস্তারিত সিলেবাস, ৪০+ পাওয়ার কৌশল, বুকলিস্ট ও ৪৫ দিনের রুটিন।"
     },
     {
@@ -150,7 +205,9 @@
       "thumbTitle": "BANK JOB PREP GUIDE",
       "thumbSub": "COMBINED BANK MATH & ENGLISH",
       "title": "সমন্বিত সরকারি ব্যাংক জব প্রস্তুতি: প্রিলিমিনারি ও লিখিত পরীক্ষার সম্পূর্ণ রোডম্যাপ এবং কৌশল",
-      "labels": ["Job Preparation"],
+      "labels": [
+        "Job Preparation"
+      ],
       "focus": "বাংলাদেশ ব্যাংক ও সমন্বিত সরকারি ব্যাংকের (সিনিয়র অফিসার ও অফিসার) প্রিলি ও রিটেন মানবণ্টন, ম্যাথ-ইংরেজি-আইসিটি প্রস্তুতি কৌশল ও টাইম ম্যানেজমেন্ট।"
     },
     {
@@ -158,7 +215,10 @@
       "thumbTitle": "BANGLA SPELLING RULES",
       "thumbSub": "ণ-ত্ব, ষ-ত্ব বিধান ও ৫০টি শুদ্ধ বানান",
       "title": "বাংলা বানানের নিয়ম (ণ-ত্ব ও ষ-ত্ব বিধান) এবং চাকরির পরীক্ষায় বারবার আসা ৫০টি শুদ্ধ বানান",
-      "labels": ["Job Preparation", "BCS"],
+      "labels": [
+        "Job Preparation",
+        "BCS"
+      ],
       "focus": "বাংলা একাডেমির প্রমিত বানান রীতি, ণ-ত্ব ও ষ-ত্ব বিধানের সহজ সূত্র এবং বিসিএস ও প্রাইমারি পরীক্ষায় বারবার আসা ৫০টি অশুদ্ধ-শুদ্ধ বানানের টেবিল।"
     }
   ]
