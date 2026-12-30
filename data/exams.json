@@ -1,0 +1,65 @@
+{
+  "lastChecked": "2026-12-30T15:44:51+06:00",
+  "exams": [
+    {
+      "id": "bcs",
+      "badge": "✔ অফিশিয়াল সোর্স: BPSC",
+      "badgeClass": "ab-tag-blu",
+      "title": "বিসিএস (BCS) পরীক্ষা আপডেট",
+      "dateText": "সরকারি কর্ম কমিশন (BPSC) নোটিশ বোর্ড",
+      "targetISO": "",
+      "waitMsg": "নতুন তারিখ প্রকাশমাত্র এখানে লাইভ টাইমার চালু হবে",
+      "sourceName": "bpsc.gov.bd (অফিশিয়াল)",
+      "sourceUrl": "https://bpsc.gov.bd",
+      "latestNoticeTitle": "নন-ক্যাডার পরীক্ষা",
+      "latestNoticeUrl": "https://bpsc.gov.bd/pages/psc-exams?filters=%7B%22exam_type%22%3A%20%22691995ee933eb65569ddc1bb%22%7D",
+      "attendUrl": "/p/govt-exam-attend-guide.html",
+      "prepUrl": "/2026/12/bangladesh-constitution-important-articles-bcs.html"
+    },
+    {
+      "id": "dpe",
+      "badge": "✔ অফিশিয়াল সোর্স: DPE",
+      "badgeClass": "ab-tag-grn",
+      "title": "প্রাথমিক সহকারী শিক্ষক (DPE)",
+      "dateText": "প্রাথমিক শিক্ষা অধিদপ্তর (নতুন বিজ্ঞপ্তি ও সূচি)",
+      "targetISO": "",
+      "waitMsg": "পরবর্তী ধাপের তারিখ ঘোষণা হলে লাইভ টাইমার চালু হবে",
+      "sourceName": "dpe.gov.bd (অফিশিয়াল)",
+      "sourceUrl": "https://dpe.gov.bd",
+      "latestNoticeTitle": "প্রাথমিক বৃত্তি পরীক্ষা ২০২৫ পুন:নিরীক্ষার ফলাফল",
+      "latestNoticeUrl": "https://dpe.gov.bd/pages/static-pages/results-of-the-re-evaluation-for-the-2025-primary-scholarship-examination-mfnuai-6b1fb349e79943b17e871aab",
+      "attendUrl": "/p/govt-exam-attend-guide.html",
+      "prepUrl": "/2026/12/primary-teacher-60-days-study-plan.html"
+    },
+    {
+      "id": "ntrca",
+      "badge": "✔ অফিশিয়াল সোর্স: NTRCA",
+      "badgeClass": "ab-tag-amb",
+      "title": "শিক্ষক নিবন্ধন (NTRCA) পরীক্ষা",
+      "dateText": "বেসরকারি শিক্ষক নিবন্ধন ও প্রত্যয়ন কর্তৃপক্ষ",
+      "targetISO": "",
+      "waitMsg": "অফিশিয়াল পরীক্ষার সূচি প্রকাশমাত্র কাউন্টডাউন চালু হবে",
+      "sourceName": "ntrca.gov.bd (অফিশিয়াল)",
+      "sourceUrl": "https://ntrca.gov.bd",
+      "latestNoticeTitle": "বেসরকারি শিক্ষক নিবন্ধন ও প্রত্যয়ন কর্তৃপক্ষ (এনটিআরসিএ)",
+      "latestNoticeUrl": "https://ntrca.gov.bd/",
+      "attendUrl": "/p/govt-exam-attend-guide.html",
+      "prepUrl": "/search?q=NTRCA"
+    },
+    {
+      "id": "bank",
+      "badge": "✔ অফিশিয়াল সোর্স: BB-BSC",
+      "badgeClass": "ab-tag-blu",
+      "title": "সমন্বিত সরকারি ব্যাংক নিয়োগ",
+      "dateText": "ব্যাংকার্স সিলেকশন কমিটি (বাংলাদেশ ব্যাংক)",
+      "targetISO": "",
+      "waitMsg": "আসন্ন পরীক্ষার তারিখ প্রকাশমাত্র লাইভ টাইমার চালু হবে",
+      "sourceName": "erecruitment.bb.org.bd",
+      "sourceUrl": "https://erecruitment.bb.org.bd",
+      "latestNoticeTitle": "Duplicate Admit card",
+      "latestNoticeUrl": "https://erecruitment.bb.org.bd/onlineapp/print_dplct_admit.php",
+      "attendUrl": "/p/govt-exam-attend-guide.html",
+      "prepUrl": "/search?q=ব্যাংক"
+    }
+  ]
+}
