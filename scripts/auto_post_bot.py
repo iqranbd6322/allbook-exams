@@ -147,10 +147,11 @@ def generate_thumbnail(topic: dict) -> Path:
 
 
 def generate_article_html(topic: dict) -> str:
-    """Call Gemini REST API to generate a 100% original, SEO-rich Bengali article HTML."""
-    api_key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        raise RuntimeError("Missing GEMINI_API_KEY environment variable!")
+    """Generate a 100% original, SEO-rich Bengali article HTML via Groq (free) or Gemini API."""
+    groq_key = os.environ.get("GROQ_API_KEY", "").strip()
+    gemini_key = os.environ.get("GEMINI_API_KEY", "").strip()
+    if not groq_key and not gemini_key:
+        raise RuntimeError("Missing GROQ_API_KEY or GEMINI_API_KEY environment variable!")
 
     prompt = f"""তুমি বাংলাদেশের সবচেয়ে নির্ভরযোগ্য চাকরি প্রস্তুতি ওয়েবসাইট AllBook.bd-এর একজন সিনিয়র সম্পাদক।
 নিচের বিষয়ে ১০০% মৌলিক (অরিজিনাল), তথ্যনির্ভর, নির্ভুল এবং Google AdSense ও SEO-ফ্রেন্ডলি একটি সম্পূর্ণ বাংলা আর্টিকেল HTML ফরম্যাটে লিখে দাও।
@@ -172,7 +173,42 @@ def generate_article_html(topic: dict) -> str:
 8. কোনো কাল্পনিক বা ভুয়া পরীক্ষার তারিখ দেবে না এবং কোনো কপিরাইটেড PDF ডাউনলোডের কথা বলবে না।
 9. লেখার দৈর্ঘ্য অন্তত ৮০০–১০০০ শব্দ হতে হবে যাতে গুগলে র‍্যাঙ্ক করে।"""
 
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={api_key}"
+    def clean_html(raw: str) -> str:
+        raw = re.sub(r"^```(?:html)?\s*", "", raw.strip(), flags=re.I)
+        raw = re.sub(r"\s*```$", "", raw)
+        return raw.strip()
+
+    # Try Groq first if configured (100% free tier, no card needed)
+    if groq_key:
+        try:
+            url = "https://api.groq.com/openai/v1/chat/completions"
+            payload = {
+                "model": "llama-3.3-70b-versatile",
+                "messages": [{"role": "user", "content": prompt}],
+                "temperature": 0.65,
+                "max_tokens": 5500,
+            }
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={
+                    "Content-Type": "application/json",
+                    "Authorization": f"Bearer {groq_key}",
+                    "User-Agent": "AllBookAutoPublisher/1.0",
+                },
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=60) as resp:
+                res = json.loads(resp.read().decode("utf-8"))
+            print("[AI] Generated article via Groq (llama-3.3-70b-versatile)")
+            return clean_html(res["choices"][0]["message"]["content"])
+        except Exception as e:
+            print(f"[GROQ WARN] {e}")
+            if not gemini_key:
+                raise
+
+    # Gemini API
+    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}"
     payload = {
         "contents": [{"parts": [{"text": prompt}]}],
         "generationConfig": {"temperature": 0.7, "maxOutputTokens": 6000},
@@ -185,12 +221,8 @@ def generate_article_html(topic: dict) -> str:
     )
     with urllib.request.urlopen(req, timeout=60) as resp:
         res = json.loads(resp.read().decode("utf-8"))
-
-    text = res["candidates"][0]["content"]["parts"][0]["text"].strip()
-    # Clean any accidental markdown fences
-    text = re.sub(r"^```(?:html)?\s*", "", text, flags=re.I)
-    text = re.sub(r"\s*```$", "", text)
-    return text.strip()
+    print("[AI] Generated article via Gemini (gemini-2.5-flash)")
+    return clean_html(res["candidates"][0]["content"]["parts"][0]["text"])
 
 
 def get_blogger_service():
