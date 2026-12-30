@@ -101,27 +101,49 @@ def split_bengali_headline(title: str) -> tuple[str, str]:
 
 
 def build_thumbnail_html(topic: dict) -> str:
-    """Fixed, consistent Emerald-Teal & Gold 1344x756 Bengali thumbnail template."""
+    """
+    Fixed, original high-CTR AllBook.bd 1344x756 Bengali thumbnail template:
+    - Bright soft aqua-mint subtle radial burst background (high visibility on mobile & Discover)
+    - Centered bold Bengali main keyword + subtitle with crisp white sticker-outline
+    - 3 original sleek study-guide cards showing topic-specific Bengali keywords
+    - Curved Deep Emerald bottom banner with warm gold rim + AllBook.bd branding
+    """
     main_kw, sub_bn = split_bengali_headline(topic["title"])
     main_kw_esc = html_lib.escape(main_kw)
     sub_bn_esc = html_lib.escape(sub_bn)
 
-    # Derive 3 crisp Bengali keyword pills from topic
-    raw_tags = topic.get("bnKeywords")
-    if not raw_tags:
-        raw_tags = ["বিসিএস ও প্রাইমারি", "গুরুত্বপূর্ণ নোট", "বিগত প্রশ্ন সমাধান"]
-    pills_html = "".join(
-        f'<span class="kw-pill">{html_lib.escape(str(t))}</span>' for t in raw_tags[:3]
-    )
+    # 3 Bengali card labels (topic-aware or clean defaults, never cutting a word mid-character)
+    def short_bn(text: str, limit: int = 26) -> str:
+        if len(text) <= limit:
+            return text
+        words = text.split()
+        out = ""
+        for w in words:
+            cand = (out + " " + w).strip()
+            if len(cand) <= limit:
+                out = cand
+            else:
+                break
+        return out or text[:limit]
 
-    # Adjust headline size dynamically so long Bengali keywords always fit cleanly
+    raw_tags = topic.get("bnKeywords")
+    if not raw_tags or len(raw_tags) < 3:
+        raw_tags = ["সহজ শর্টকাট নিয়ম", short_bn(main_kw, 26), "বিগত প্রশ্ন সমাধান"]
+    card_left = html_lib.escape(str(raw_tags[0]))
+    card_mid = html_lib.escape(str(raw_tags[1]))
+    card_right = html_lib.escape(str(raw_tags[2]))
+
+    # Dynamic headline sizing so short or long Bengali keywords stay balanced
     kw_len = len(main_kw)
     if kw_len <= 18:
-        h1_size = "74px"
+        h1_size = "82px"
     elif kw_len <= 28:
-        h1_size = "62px"
+        h1_size = "68px"
     else:
-        h1_size = "52px"
+        h1_size = "56px"
+
+    sub_len = len(sub_bn)
+    sub_size = "36px" if sub_len <= 44 else "30px"
 
     return f"""<!DOCTYPE html>
 <html lang="bn">
@@ -129,7 +151,7 @@ def build_thumbnail_html(topic: dict) -> str:
 <meta charset="UTF-8" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@600;700&display=swap" rel="stylesheet" />
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   html, body {{
@@ -137,250 +159,227 @@ def build_thumbnail_html(topic: dict) -> str:
     height: 756px;
     overflow: hidden;
     font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'SolaimanLipi', sans-serif;
-    background: #064e3b;
+    background: #ecfdf5;
   }}
   .canvas {{
     position: relative;
     width: 1344px;
     height: 756px;
+    overflow: hidden;
+    /* Original bright soft mint-ivory subtle sunburst */
     background:
-      radial-gradient(circle at 82% 24%, rgba(20, 184, 166, 0.32) 0%, rgba(20, 184, 166, 0) 48%),
-      radial-gradient(circle at 14% 88%, rgba(245, 197, 66, 0.16) 0%, rgba(245, 197, 66, 0) 42%),
-      linear-gradient(135deg, #042f2e 0%, #065f46 46%, #097969 100%);
-    padding: 58px 66px 0 66px;
+      radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.92) 0%, rgba(236, 253, 245, 0.45) 44%, rgba(167, 243, 208, 0.55) 100%),
+      repeating-conic-gradient(
+        from 0deg at 50% 48%,
+        rgba(16, 185, 129, 0.11) 0deg 10deg,
+        rgba(255, 255, 255, 0.55) 10deg 20deg
+      );
     display: flex;
     flex-direction: column;
-    justify-content: space-between;
-  }}
-  /* Decorative background rings & dot grid */
-  .bg-ring-1 {{
-    position: absolute;
-    top: -110px;
-    left: -90px;
-    width: 340px;
-    height: 340px;
-    border-radius: 50%;
-    border: 26px solid rgba(255, 255, 255, 0.05);
-  }}
-  .bg-ring-2 {{
-    position: absolute;
-    bottom: -120px;
-    right: -70px;
-    width: 420px;
-    height: 420px;
-    border-radius: 50%;
-    border: 28px solid rgba(245, 197, 66, 0.07);
-  }}
-  .dot-grid {{
-    position: absolute;
-    top: 42px;
-    right: 68px;
-    width: 180px;
-    height: 120px;
-    background-image: radial-gradient(rgba(255, 255, 255, 0.22) 2.5px, transparent 2.5px);
-    background-size: 22px 22px;
-    opacity: 0.55;
-  }}
-  .top-row {{
-    position: relative;
-    z-index: 2;
-    display: flex;
     align-items: center;
-    gap: 18px;
   }}
-  .brand-pill {{
-    display: inline-flex;
-    align-items: center;
-    gap: 12px;
-    padding: 10px 26px;
+  /* Subtle corner accents */
+  .top-pill {{
+    margin-top: 26px;
+    padding: 6px 24px;
     border-radius: 999px;
-    background: rgba(4, 47, 46, 0.85);
-    border: 2.5px solid #f5c542;
-    color: #ffffff;
-    font-size: 30px;
-    font-weight: 700;
-    letter-spacing: 0.4px;
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
-  }}
-  .brand-dot {{
-    width: 13px;
-    height: 13px;
-    border-radius: 50%;
-    background: #f5c542;
-    box-shadow: 0 0 10px rgba(245, 197, 66, 0.85);
-  }}
-  .exam-badge {{
-    padding: 10px 22px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.12);
-    border: 1.5px solid rgba(255, 255, 255, 0.24);
+    background: #064e3b;
     color: #fef08a;
-    font-size: 23px;
-    font-weight: 600;
+    font-size: 21px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    box-shadow: 0 6px 16px rgba(6, 78, 59, 0.18);
+    z-index: 3;
   }}
-  .main-grid {{
+  .title-wrap {{
     position: relative;
-    z-index: 2;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 44px;
-    flex: 1;
-    padding: 18px 0 24px 0;
-  }}
-  .left-col {{
-    flex: 1;
-    max-width: 790px;
+    z-index: 3;
+    text-align: center;
+    padding: 12px 60px 0 60px;
+    max-width: 1240px;
   }}
   .headline {{
     font-size: {h1_size};
     font-weight: 700;
-    line-height: 1.18;
-    color: #ffffff;
-    text-shadow: 0 6px 22px rgba(0, 0, 0, 0.30);
-    margin-bottom: 18px;
-  }}
-  .gold-bar {{
-    width: 150px;
-    height: 7px;
-    border-radius: 999px;
-    background: linear-gradient(90deg, #f5c542 0%, #fde047 100%);
-    margin-bottom: 22px;
+    line-height: 1.15;
+    color: #be123c;
+    paint-order: stroke fill;
+    -webkit-text-stroke: 12px #ffffff;
+    filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.16));
   }}
   .subtitle {{
-    font-size: 32px;
-    font-weight: 600;
-    line-height: 1.42;
-    color: #e6fffa;
-    margin-bottom: 28px;
+    margin-top: 10px;
+    font-size: {sub_size};
+    font-weight: 700;
+    line-height: 1.28;
+    color: #065f46;
+    paint-order: stroke fill;
+    -webkit-text-stroke: 8px #ffffff;
+    filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.12));
   }}
-  .kw-row {{
-    display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-  }}
-  .kw-pill {{
-    display: inline-flex;
-    align-items: center;
-    padding: 8px 20px;
-    border-radius: 10px;
-    background: rgba(2, 44, 34, 0.72);
-    border: 1.5px solid rgba(245, 197, 66, 0.55);
-    color: #fef9c3;
-    font-size: 22px;
-    font-weight: 600;
-  }}
-  .right-col {{
-    width: 380px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }}
-  .visual-card {{
-    width: 370px;
-    background: rgba(255, 255, 255, 0.10);
-    border: 2px solid rgba(255, 255, 255, 0.22);
-    border-radius: 28px;
-    padding: 26px;
-    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.28);
-  }}
-  .footer-bar {{
+  /* Centerpiece 3 Original Study-Guide Cards */
+  .cards-stage {{
     position: relative;
     z-index: 2;
-    margin: 0 -66px;
-    padding: 16px 66px;
-    background: rgba(2, 44, 34, 0.88);
-    border-top: 3px solid #f5c542;
+    margin-top: 22px;
     display: flex;
-    align-items: center;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 24px;
+    height: 300px;
+  }}
+  .guide-card {{
+    width: 248px;
+    height: 276px;
+    border-radius: 18px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
     justify-content: space-between;
-    color: #ecfdf5;
-    font-size: 24px;
-    font-weight: 600;
+    box-shadow: 0 18px 34px rgba(15, 23, 42, 0.22);
+    border: 4px solid #ffffff;
+    position: relative;
   }}
-  .footer-left {{
-    display: flex;
-    align-items: center;
-    gap: 14px;
+  .card-left {{
+    background: linear-gradient(155deg, #0f766e 0%, #064e3b 100%);
+    transform: rotate(-7deg) translateY(14px);
   }}
-  .footer-gold {{
-    color: #f5c542;
+  .card-mid {{
+    width: 272px;
+    height: 298px;
+    background: linear-gradient(155deg, #1d4ed8 0%, #1e3a8a 100%);
+    transform: translateY(-4px);
+    z-index: 3;
+  }}
+  .card-right {{
+    background: linear-gradient(155deg, #d97706 0%, #b45309 100%);
+    transform: rotate(7deg) translateY(14px);
+  }}
+  .card-badge {{
+    display: inline-block;
+    align-self: flex-start;
+    padding: 4px 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.20);
+    color: #fef9c3;
+    font-size: 16px;
     font-weight: 700;
+  }}
+  .card-label-box {{
+    background: #ffffff;
+    border-radius: 12px;
+    padding: 14px 12px;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
+  }}
+  .card-label-title {{
+    font-size: 23px;
+    font-weight: 700;
+    color: #0f172a;
+    line-height: 1.25;
+  }}
+  .card-label-sub {{
+    margin-top: 4px;
+    font-size: 16px;
+    font-weight: 600;
+    color: #097969;
+  }}
+  .card-lines {{
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 0 6px 6px 6px;
+  }}
+  .c-line {{
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.32);
+  }}
+  .c-line.short {{ width: 68%; }}
+  /* Curved Deep Emerald Bottom Banner */
+  .bottom-arc {{
+    position: absolute;
+    left: -80px;
+    right: -80px;
+    bottom: -145px;
+    height: 295px;
+    border-radius: 50% 50% 0 0 / 72px 72px 0 0;
+    background: linear-gradient(180deg, #065f46 0%, #022c22 100%);
+    border-top: 8px solid #f5c542;
+    box-shadow: 0 -10px 28px rgba(2, 44, 34, 0.25);
+    z-index: 4;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding-top: 26px;
+  }}
+  .cta-main {{
+    color: #ffffff;
+    font-size: 46px;
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: 0.4px;
+  }}
+  .cta-brand {{
+    margin-top: 4px;
+    color: #f5c542;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
   }}
 </style>
 </head>
 <body>
   <div class="canvas">
-    <div class="bg-ring-1"></div>
-    <div class="bg-ring-2"></div>
-    <div class="dot-grid"></div>
+    <div class="top-pill">★ বিসিএস • প্রাইমারি • ব্যাংক • NTRCA প্রস্তুতি</div>
 
-    <div class="top-row">
-      <div class="brand-pill"><span class="brand-dot"></span>AllBook.bd</div>
-      <div class="exam-badge">চাকরির প্রস্তুতি গাইড</div>
+    <div class="title-wrap">
+      <div class="headline">{main_kw_esc}</div>
+      <div class="subtitle">{sub_bn_esc}</div>
     </div>
 
-    <div class="main-grid">
-      <div class="left-col">
-        <div class="headline">{main_kw_esc}</div>
-        <div class="gold-bar"></div>
-        <div class="subtitle">{sub_bn_esc}</div>
-        <div class="kw-row">{pills_html}</div>
+    <div class="cards-stage">
+      <div class="guide-card card-left">
+        <span class="card-badge">অধ্যায় ১</span>
+        <div class="card-label-box">
+          <div class="card-label-title">{card_left}</div>
+          <div class="card-label-sub">AllBook.bd নোট</div>
+        </div>
+        <div class="card-lines">
+          <div class="c-line"></div>
+          <div class="c-line short"></div>
+        </div>
       </div>
 
-      <div class="right-col">
-        <div class="visual-card">
-          <svg viewBox="0 0 320 340" width="318" height="338" xmlns="http://www.w3.org/2000/svg">
-            <!-- Soft glow backdrop -->
-            <circle cx="160" cy="165" r="132" fill="#14b8a6" fill-opacity="0.18"/>
-            <!-- Notepad / Study Sheet -->
-            <rect x="44" y="42" width="212" height="236" rx="22" fill="#ffffff" stroke="#cbd5e1" stroke-width="3"/>
-            <!-- Notepad header bar -->
-            <path d="M44 64 C44 51.8 53.8 42 66 42 H234 C246.2 42 256 51.8 256 64 V88 H44 Z" fill="#097969"/>
-            <!-- Spiral rings -->
-            <rect x="76" y="28" width="12" height="28" rx="6" fill="#f5c542"/>
-            <rect x="122" y="28" width="12" height="28" rx="6" fill="#f5c542"/>
-            <rect x="168" y="28" width="12" height="28" rx="6" fill="#f5c542"/>
-            <rect x="214" y="28" width="12" height="28" rx="6" fill="#f5c542"/>
-            <!-- Checklist items -->
-            <circle cx="80" cy="126" r="14" fill="#10b981"/>
-            <path d="M74 126 L78.5 130.5 L87 121" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <rect x="108" y="118" width="118" height="14" rx="7" fill="#cbd5e1"/>
+      <div class="guide-card card-mid">
+        <span class="card-badge">★ মূল গাইড</span>
+        <div class="card-label-box">
+          <div class="card-label-title">{card_mid}</div>
+          <div class="card-label-sub">সম্পূর্ণ প্রস্তুতি ২০২৬</div>
+        </div>
+        <div class="card-lines">
+          <div class="c-line"></div>
+          <div class="c-line"></div>
+          <div class="c-line short"></div>
+        </div>
+      </div>
 
-            <circle cx="80" cy="172" r="14" fill="#10b981"/>
-            <path d="M74 172 L78.5 176.5 L87 167" fill="none" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <rect x="108" y="164" width="96" height="14" rx="7" fill="#cbd5e1"/>
-
-            <circle cx="80" cy="218" r="14" fill="#f5c542"/>
-            <path d="M74 218 L78.5 222.5 L87 213" fill="none" stroke="#064e3b" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-            <rect x="108" y="210" width="110" height="14" rx="7" fill="#94a3b8"/>
-
-            <!-- Stack of books bottom-right -->
-            <rect x="148" y="246" width="136" height="28" rx="8" fill="#ea580c" stroke="#ffffff" stroke-width="3"/>
-            <rect x="160" y="274" width="130" height="28" rx="8" fill="#f5c542" stroke="#ffffff" stroke-width="3"/>
-            <rect x="152" y="302" width="138" height="24" rx="8" fill="#0f766e" stroke="#ffffff" stroke-width="3"/>
-
-            <!-- Target / Achievement medal top-right -->
-            <circle cx="258" cy="96" r="38" fill="#fef3c7" stroke="#f5c542" stroke-width="5"/>
-            <circle cx="258" cy="96" r="24" fill="#097969"/>
-            <polygon points="258,78 263,90 276,91 266,99 269,112 258,105 247,112 250,99 240,91 253,90" fill="#f5c542"/>
-
-            <!-- Golden sparkles -->
-            <path d="M26 112 L31 122 L41 127 L31 132 L26 142 L21 132 L11 127 L21 122 Z" fill="#f5c542"/>
-            <path d="M294 180 L298 188 L306 192 L298 196 L294 204 L290 196 L282 192 L290 188 Z" fill="#fde047"/>
-          </svg>
+      <div class="guide-card card-right">
+        <span class="card-badge">MCQ টেস্ট</span>
+        <div class="card-label-box">
+          <div class="card-label-title">{card_right}</div>
+          <div class="card-label-sub">ব্যাখ্যাসহ সমাধান</div>
+        </div>
+        <div class="card-lines">
+          <div class="c-line"></div>
+          <div class="c-line short"></div>
         </div>
       </div>
     </div>
 
-    <div class="footer-bar">
-      <div class="footer-left">
-        <span class="footer-gold">★ ১০০% ফ্রি প্রস্তুতি নোট</span>
-        <span>•</span>
-        <span>বিসিএস • প্রাইমারি • ব্যাংক • NTRCA</span>
-      </div>
-      <div class="footer-gold">www.AllBook.bd</div>
+    <div class="bottom-arc">
+      <div class="cta-main">ফ্রি নোট ও প্রশ্ন সমাধান</div>
+      <div class="cta-brand">www.AllBook.bd</div>
     </div>
   </div>
 </body>
