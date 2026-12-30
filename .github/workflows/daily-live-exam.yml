@@ -1,0 +1,100 @@
+name: Daily Live MCQ Exam (2:00 PM BD — AllBook.bd)
+
+on:
+  schedule:
+    # Runs automatically every day at 2:00 PM BD Time (08:00 UTC)
+    - cron: '0 8 * * *'
+  workflow_dispatch:
+    inputs:
+      draft_mode:
+        description: 'Save as Draft instead of Live? (true/false)'
+        required: false
+        default: 'false'
+      day_override:
+        description: 'Optional day override (sat, sun, mon, tue, wed, thu, fri)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  daily-live-exam:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check launch date (starts Jan 1, 2027 for scheduled runs)
+        id: launch_check
+        run: |
+          BD_DATE=$(TZ="Asia/Dhaka" date +%Y-%m-%d)
+          echo "bd_date=$BD_DATE" >> "$GITHUB_OUTPUT"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$BD_DATE" \< "2027-01-01" ]; then
+            echo "Scheduled launch starts on 2027-01-01 (today is $BD_DATE). Skipping."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.launch_check.outputs.should_run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        if: steps.launch_check.outputs.should_run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        if: steps.launch_check.outputs.should_run == 'true'
+        run: pip install --quiet google-api-python-client google-auth pillow
+
+      - name: Step 1 — Validate Question Bank & Generate Live Exam Thumbnail
+        if: steps.launch_check.outputs.should_run == 'true'
+        run: |
+          if [ -n "${{ github.event.inputs.day_override }}" ]; then
+            python scripts/daily_exam_bot.py --step thumb --day "${{ github.event.inputs.day_override }}"
+          else
+            python scripts/daily_exam_bot.py --step thumb
+          fi
+
+      - name: Commit & push Live Exam thumbnail before publishing
+        if: steps.launch_check.outputs.should_run == 'true'
+        run: |
+          git config user.name "AllBook Live Exam Bot"
+          git config user.email "bot@allbook.bd"
+          if [ -n "$(git status --porcelain thumbs/)" ]; then
+            git add thumbs/
+            git commit -m "chore: add daily live exam thumbnail"
+            git push
+          fi
+
+      - name: Step 2 — Publish Interactive Live Exam to AllBook.bd & Auto-Share to WhatsApp
+        if: steps.launch_check.outputs.should_run == 'true'
+        env:
+          BLOGGER_CLIENT_ID: ${{ secrets.BLOGGER_CLIENT_ID }}
+          BLOGGER_CLIENT_SECRET: ${{ secrets.BLOGGER_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+          GREEN_API_ID: ${{ secrets.GREEN_API_ID }}
+          GREEN_API_TOKEN: ${{ secrets.GREEN_API_TOKEN }}
+          WHATSAPP_GROUP_ID: ${{ secrets.WHATSAPP_GROUP_ID }}
+          LEADERBOARD_API_URL: ${{ secrets.LEADERBOARD_API_URL }}
+        run: |
+          ARGS="--step publish"
+          if [ "${{ github.event.inputs.draft_mode }}" = "true" ]; then
+            ARGS="$ARGS --draft"
+          fi
+          if [ -n "${{ github.event.inputs.day_override }}" ]; then
+            ARGS="$ARGS --day ${{ github.event.inputs.day_override }}"
+          fi
+          python scripts/daily_exam_bot.py $ARGS
+
+      - name: Step 3 — Save updated exam history
+        if: steps.launch_check.outputs.should_run == 'true'
+        run: |
+          git config user.name "AllBook Live Exam Bot"
+          git config user.email "bot@allbook.bd"
+          if [ -n "$(git status --porcelain data/exam_history.json)" ]; then
+            git add data/exam_history.json
+            git commit -m "chore: update daily live exam history"
+            git push
+          fi
