@@ -1,0 +1,37 @@
+name: Auto-Update Govt Exam Countdowns
+
+on:
+  schedule:
+    # Runs automatically every 6 hours (free on GitHub Actions)
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-exams:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check official BD govt exam portals
+        run: python scripts/check_govt_exams.py
+
+      - name: Commit updated data/exams.json if changed
+        run: |
+          git config user.name "AllBook Exam Bot"
+          git config user.email "bot@allbook.bd"
+          if ! git diff --quiet data/exams.json; then
+            git add data/exams.json
+            git commit -m "chore: auto-update govt exam notices & countdowns"
+            git push
+          else
+            echo "No exam updates detected."
+          fi
