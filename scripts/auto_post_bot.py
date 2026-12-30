@@ -180,32 +180,76 @@ def generate_article_html(topic: dict) -> str:
 
     # Try Groq first if configured (100% free tier, no card needed)
     if groq_key:
+        groq_headers = {
+            "Content-Type": "application/json",
+            "Authorization": f"Bearer {groq_key}",
+            "User-Agent": "AllBookAutoPublisher/1.0",
+        }
+        candidate_models = [
+            "llama-3.3-70b-versatile",
+            "meta-llama/llama-4-scout-17b-16e-instruct",
+            "llama-3.1-8b-instant",
+            "openai/gpt-oss-120b",
+            "openai/gpt-oss-20b",
+        ]
+        # Also discover active chat models enabled for this Groq API key
         try:
-            url = "https://api.groq.com/openai/v1/chat/completions"
-            payload = {
-                "model": "llama-3.3-70b-versatile",
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.65,
-                "max_tokens": 5500,
-            }
-            req = urllib.request.Request(
-                url,
-                data=json.dumps(payload).encode("utf-8"),
-                headers={
-                    "Content-Type": "application/json",
-                    "Authorization": f"Bearer {groq_key}",
-                    "User-Agent": "AllBookAutoPublisher/1.0",
-                },
-                method="POST",
+            m_req = urllib.request.Request(
+                "https://api.groq.com/openai/v1/models",
+                headers=groq_headers,
+                method="GET",
             )
-            with urllib.request.urlopen(req, timeout=60) as resp:
-                res = json.loads(resp.read().decode("utf-8"))
-            print("[AI] Generated article via Groq (llama-3.3-70b-versatile)")
-            return clean_html(res["choices"][0]["message"]["content"])
+            with urllib.request.urlopen(m_req, timeout=20) as m_resp:
+                m_data = json.loads(m_resp.read().decode("utf-8"))
+            skip_kw = ("whisper", "tts", "guard", "orpheus", "playai", "embed", "moderation")
+            available = [
+                m["id"]
+                for m in m_data.get("data", [])
+                if m.get("id") and not any(k in m["id"].lower() for k in skip_kw)
+            ]
+            print(f"[GROQ] Available chat models: {available[:10]}")
+            # Prefer our curated order if available, then any remaining discovered models
+            ordered = [m for m in candidate_models if m in available] + [
+                m for m in available if m not in candidate_models
+            ]
+            if ordered:
+                candidate_models = ordered
+        except urllib.error.HTTPError as e:
+            err_body = e.read().decode("utf-8", errors="replace")
+            print(f"[GROQ MODELS WARN] HTTP {e.code}: {err_body}")
         except Exception as e:
-            print(f"[GROQ WARN] {e}")
-            if not gemini_key:
-                raise
+            print(f"[GROQ MODELS WARN] {e}")
+
+        last_err = None
+        for model_id in candidate_models[:5]:
+            try:
+                url = "https://api.groq.com/openai/v1/chat/completions"
+                payload = {
+                    "model": model_id,
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.65,
+                    "max_tokens": 5500,
+                }
+                req = urllib.request.Request(
+                    url,
+                    data=json.dumps(payload).encode("utf-8"),
+                    headers=groq_headers,
+                    method="POST",
+                )
+                with urllib.request.urlopen(req, timeout=60) as resp:
+                    res = json.loads(resp.read().decode("utf-8"))
+                print(f"[AI] Generated article via Groq ({model_id})")
+                return clean_html(res["choices"][0]["message"]["content"])
+            except urllib.error.HTTPError as e:
+                err_body = e.read().decode("utf-8", errors="replace")
+                print(f"[GROQ WARN] ({model_id}) HTTP {e.code}: {err_body}")
+                last_err = e
+            except Exception as e:
+                print(f"[GROQ WARN] ({model_id}) {e}")
+                last_err = e
+
+        if not gemini_key and last_err is not None:
+            raise last_err
 
     # Gemini API
     url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={gemini_key}"
