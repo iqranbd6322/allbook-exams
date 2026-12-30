@@ -102,18 +102,17 @@ def split_bengali_headline(title: str) -> tuple[str, str]:
 
 def build_thumbnail_html(topic: dict) -> str:
     """
-    Fixed, original high-CTR AllBook.bd 1344x756 Bengali thumbnail template:
-    - Bright soft aqua-mint subtle radial burst background (high visibility on mobile & Discover)
-    - Centered bold Bengali main keyword + subtitle with crisp white sticker-outline
-    - 3 original sleek study-guide cards showing topic-specific Bengali keywords
-    - Curved Deep Emerald bottom banner with warm gold rim + AllBook.bd branding
+    Fixed, 100% original AllBook.bd 1344x756 Bengali thumbnail template:
+    - Bright clean warm-ivory & soft-teal modern EdTech editorial canvas
+    - Asymmetric split layout: big bold Bengali main keyword + feature chips on the left,
+      sleek white interactive-style Study Sheet preview card + floating badge on the right
+    - Clean flat dark-slate brand footer bar
     """
     main_kw, sub_bn = split_bengali_headline(topic["title"])
     main_kw_esc = html_lib.escape(main_kw)
     sub_bn_esc = html_lib.escape(sub_bn)
 
-    # 3 Bengali card labels (topic-aware or clean defaults, never cutting a word mid-character)
-    def short_bn(text: str, limit: int = 26) -> str:
+    def short_bn(text: str, limit: int = 24) -> str:
         if len(text) <= limit:
             return text
         words = text.split()
@@ -128,22 +127,22 @@ def build_thumbnail_html(topic: dict) -> str:
 
     raw_tags = topic.get("bnKeywords")
     if not raw_tags or len(raw_tags) < 3:
-        raw_tags = ["সহজ শর্টকাট নিয়ম", short_bn(main_kw, 26), "বিগত প্রশ্ন সমাধান"]
-    card_left = html_lib.escape(str(raw_tags[0]))
-    card_mid = html_lib.escape(str(raw_tags[1]))
-    card_right = html_lib.escape(str(raw_tags[2]))
+        raw_tags = ["সহজ শর্টকাট নিয়ম", "গুরুত্বপূর্ণ চার্ট", "বিগত প্রশ্ন সমাধান"]
+    chip_1 = html_lib.escape(str(raw_tags[0]))
+    chip_2 = html_lib.escape(str(raw_tags[1]))
+    chip_3 = html_lib.escape(str(raw_tags[2]))
+    card_kw = html_lib.escape(short_bn(main_kw, 24))
 
-    # Dynamic headline sizing so short or long Bengali keywords stay balanced
     kw_len = len(main_kw)
     if kw_len <= 18:
-        h1_size = "82px"
+        h1_size = "74px"
     elif kw_len <= 28:
-        h1_size = "68px"
+        h1_size = "62px"
     else:
-        h1_size = "56px"
+        h1_size = "52px"
 
     sub_len = len(sub_bn)
-    sub_size = "36px" if sub_len <= 44 else "30px"
+    sub_size = "30px" if sub_len <= 48 else "26px"
 
     return f"""<!DOCTYPE html>
 <html lang="bn">
@@ -151,7 +150,7 @@ def build_thumbnail_html(topic: dict) -> str:
 <meta charset="UTF-8" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@600;700&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&display=swap" rel="stylesheet" />
 <style>
   * {{ box-sizing: border-box; margin: 0; padding: 0; }}
   html, body {{
@@ -159,227 +158,355 @@ def build_thumbnail_html(topic: dict) -> str:
     height: 756px;
     overflow: hidden;
     font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'SolaimanLipi', sans-serif;
-    background: #ecfdf5;
+    background: #f8fafc;
   }}
   .canvas {{
     position: relative;
     width: 1344px;
     height: 756px;
     overflow: hidden;
-    /* Original bright soft mint-ivory subtle sunburst */
     background:
-      radial-gradient(circle at 50% 42%, rgba(255, 255, 255, 0.92) 0%, rgba(236, 253, 245, 0.45) 44%, rgba(167, 243, 208, 0.55) 100%),
-      repeating-conic-gradient(
-        from 0deg at 50% 48%,
-        rgba(16, 185, 129, 0.11) 0deg 10deg,
-        rgba(255, 255, 255, 0.55) 10deg 20deg
-      );
+      radial-gradient(circle at 90% 15%, rgba(13, 148, 136, 0.16) 0%, rgba(13, 148, 136, 0) 44%),
+      radial-gradient(circle at 12% 85%, rgba(245, 158, 11, 0.15) 0%, rgba(245, 158, 11, 0) 42%),
+      linear-gradient(125deg, #ffffff 0%, #f0fdfa 52%, #fefce8 100%);
     display: flex;
     flex-direction: column;
-    align-items: center;
+    justify-content: space-between;
   }}
-  /* Subtle corner accents */
-  .top-pill {{
-    margin-top: 26px;
-    padding: 6px 24px;
-    border-radius: 999px;
-    background: #064e3b;
-    color: #fef08a;
-    font-size: 21px;
-    font-weight: 700;
-    letter-spacing: 0.3px;
-    box-shadow: 0 6px 16px rgba(6, 78, 59, 0.18);
-    z-index: 3;
+  .top-accent {{
+    width: 100%;
+    height: 10px;
+    background: linear-gradient(90deg, #0d9488 0%, #0d9488 65%, #f59e0b 65%, #f59e0b 100%);
   }}
-  .title-wrap {{
+  .dot-pattern {{
+    position: absolute;
+    top: 84px;
+    right: 48px;
+    width: 210px;
+    height: 140px;
+    background-image: radial-gradient(rgba(13, 148, 136, 0.22) 2.5px, transparent 2.5px);
+    background-size: 20px 20px;
+    z-index: 1;
+  }}
+  .header-row {{
     position: relative;
     z-index: 3;
-    text-align: center;
-    padding: 12px 60px 0 60px;
-    max-width: 1240px;
+    padding: 28px 64px 0 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }}
+  .brand-wrap {{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }}
+  .brand-icon {{
+    width: 48px;
+    height: 48px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #0f766e 0%, #14b8a6 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: 700;
+    box-shadow: 0 8px 18px rgba(13, 148, 136, 0.28);
+  }}
+  .brand-name {{
+    font-size: 32px;
+    font-weight: 700;
+    color: #0f172a;
+    letter-spacing: -0.3px;
+  }}
+  .brand-name span {{
+    color: #0d9488;
+  }}
+  .exam-tag {{
+    padding: 9px 22px;
+    border-radius: 12px;
+    background: #ffffff;
+    border: 2px solid #ccfbf1;
+    color: #0f766e;
+    font-size: 21px;
+    font-weight: 700;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+  }}
+  .body-split {{
+    position: relative;
+    z-index: 3;
+    flex: 1;
+    padding: 18px 64px 26px 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 46px;
+  }}
+  .left-panel {{
+    flex: 1;
+    max-width: 740px;
+  }}
+  .kicker {{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 18px;
+    border-radius: 8px;
+    background: #fef3c7;
+    border-left: 5px solid #d97706;
+    color: #92400e;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 18px;
   }}
   .headline {{
     font-size: {h1_size};
     font-weight: 700;
     line-height: 1.15;
-    color: #be123c;
-    paint-order: stroke fill;
-    -webkit-text-stroke: 12px #ffffff;
-    filter: drop-shadow(0 6px 12px rgba(15, 23, 42, 0.16));
+    color: #0f172a;
+    margin-bottom: 14px;
+  }}
+  .accent-underline {{
+    display: flex;
+    gap: 8px;
+    margin-bottom: 20px;
+  }}
+  .u-teal {{
+    width: 126px;
+    height: 7px;
+    border-radius: 999px;
+    background: #0d9488;
+  }}
+  .u-gold {{
+    width: 34px;
+    height: 7px;
+    border-radius: 999px;
+    background: #f59e0b;
   }}
   .subtitle {{
-    margin-top: 10px;
     font-size: {sub_size};
-    font-weight: 700;
-    line-height: 1.28;
-    color: #065f46;
-    paint-order: stroke fill;
-    -webkit-text-stroke: 8px #ffffff;
-    filter: drop-shadow(0 4px 8px rgba(15, 23, 42, 0.12));
+    font-weight: 600;
+    line-height: 1.42;
+    color: #334155;
+    margin-bottom: 28px;
   }}
-  /* Centerpiece 3 Original Study-Guide Cards */
-  .cards-stage {{
-    position: relative;
-    z-index: 2;
-    margin-top: 22px;
+  .chips-row {{
     display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 24px;
-    height: 300px;
+    flex-wrap: wrap;
+    gap: 12px;
   }}
-  .guide-card {{
-    width: 248px;
-    height: 276px;
-    border-radius: 18px;
-    padding: 18px;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    box-shadow: 0 18px 34px rgba(15, 23, 42, 0.22);
-    border: 4px solid #ffffff;
-    position: relative;
-  }}
-  .card-left {{
-    background: linear-gradient(155deg, #0f766e 0%, #064e3b 100%);
-    transform: rotate(-7deg) translateY(14px);
-  }}
-  .card-mid {{
-    width: 272px;
-    height: 298px;
-    background: linear-gradient(155deg, #1d4ed8 0%, #1e3a8a 100%);
-    transform: translateY(-4px);
-    z-index: 3;
-  }}
-  .card-right {{
-    background: linear-gradient(155deg, #d97706 0%, #b45309 100%);
-    transform: rotate(7deg) translateY(14px);
-  }}
-  .card-badge {{
-    display: inline-block;
-    align-self: flex-start;
-    padding: 4px 12px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.20);
-    color: #fef9c3;
-    font-size: 16px;
-    font-weight: 700;
-  }}
-  .card-label-box {{
-    background: #ffffff;
+  .chip {{
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 18px;
     border-radius: 12px;
-    padding: 14px 12px;
-    text-align: center;
-    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.12);
-  }}
-  .card-label-title {{
-    font-size: 23px;
-    font-weight: 700;
+    background: #ffffff;
+    border: 2px solid #e2e8f0;
     color: #0f172a;
-    line-height: 1.25;
+    font-size: 21px;
+    font-weight: 700;
+    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
   }}
-  .card-label-sub {{
-    margin-top: 4px;
+  .chip-check {{
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #0d9488;
+    color: #ffffff;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+  }}
+  /* Right Side: Original Sleek Study Sheet Preview Card */
+  .right-panel {{
+    position: relative;
+    width: 415px;
+    flex-shrink: 0;
+  }}
+  .sheet-back {{
+    position: absolute;
+    inset: 14px -10px -14px 16px;
+    border-radius: 24px;
+    background: linear-gradient(145deg, #0d9488 0%, #0f766e 100%);
+    opacity: 0.18;
+    transform: rotate(3deg);
+  }}
+  .sheet-card {{
+    position: relative;
+    background: #ffffff;
+    border-radius: 24px;
+    border: 2px solid #e2e8f0;
+    box-shadow: 0 24px 48px rgba(15, 23, 42, 0.12);
+    overflow: hidden;
+  }}
+  .sheet-head {{
+    background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
+    padding: 20px 24px;
+    color: #ffffff;
+  }}
+  .sheet-head-mini {{
     font-size: 16px;
     font-weight: 600;
-    color: #097969;
+    color: #ccfbf1;
+    margin-bottom: 4px;
   }}
-  .card-lines {{
+  .sheet-head-title {{
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.25;
+  }}
+  .sheet-body {{
+    padding: 20px 22px 22px 22px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
-    padding: 0 6px 6px 6px;
+    gap: 13px;
   }}
-  .c-line {{
-    height: 8px;
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.32);
-  }}
-  .c-line.short {{ width: 68%; }}
-  /* Curved Deep Emerald Bottom Banner */
-  .bottom-arc {{
-    position: absolute;
-    left: -80px;
-    right: -80px;
-    bottom: -145px;
-    height: 295px;
-    border-radius: 50% 50% 0 0 / 72px 72px 0 0;
-    background: linear-gradient(180deg, #065f46 0%, #022c22 100%);
-    border-top: 8px solid #f5c542;
-    box-shadow: 0 -10px 28px rgba(2, 44, 34, 0.25);
-    z-index: 4;
+  .qa-item {{
     display: flex;
-    flex-direction: column;
     align-items: center;
-    padding-top: 26px;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
   }}
-  .cta-main {{
-    color: #ffffff;
-    font-size: 46px;
+  .qa-num {{
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: #ccfbf1;
+    color: #0f766e;
+    font-size: 18px;
     font-weight: 700;
-    line-height: 1.12;
-    letter-spacing: 0.4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }}
-  .cta-brand {{
+  .qa-text {{
+    font-size: 20px;
+    font-weight: 700;
+    color: #1e293b;
+  }}
+  .qa-sub {{
+    font-size: 15px;
+    font-weight: 600;
+    color: #64748b;
+  }}
+  .sheet-pill {{
     margin-top: 4px;
-    color: #f5c542;
-    font-size: 32px;
+    padding: 11px 16px;
+    border-radius: 12px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 19px;
     font-weight: 700;
-    letter-spacing: 0.8px;
+    text-align: center;
+  }}
+  .float-badge {{
+    position: absolute;
+    top: -18px;
+    right: -14px;
+    padding: 10px 18px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    color: #ffffff;
+    font-size: 20px;
+    font-weight: 700;
+    box-shadow: 0 10px 22px rgba(217, 119, 6, 0.35);
+    border: 3px solid #ffffff;
+  }}
+  .footer-strip {{
+    position: relative;
+    z-index: 3;
+    background: #0f172a;
+    padding: 16px 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #f1f5f9;
+    font-size: 23px;
+    font-weight: 600;
+  }}
+  .footer-url {{
+    color: #fbbf24;
+    font-weight: 700;
+    letter-spacing: 0.4px;
   }}
 </style>
 </head>
 <body>
   <div class="canvas">
-    <div class="top-pill">★ বিসিএস • প্রাইমারি • ব্যাংক • NTRCA প্রস্তুতি</div>
+    <div class="top-accent"></div>
+    <div class="dot-pattern"></div>
 
-    <div class="title-wrap">
-      <div class="headline">{main_kw_esc}</div>
-      <div class="subtitle">{sub_bn_esc}</div>
+    <div class="header-row">
+      <div class="brand-wrap">
+        <div class="brand-icon">A</div>
+        <div class="brand-name">AllBook<span>.bd</span></div>
+      </div>
+      <div class="exam-tag">বিসিএস • প্রাইমারি • ব্যাংক • NTRCA</div>
     </div>
 
-    <div class="cards-stage">
-      <div class="guide-card card-left">
-        <span class="card-badge">অধ্যায় ১</span>
-        <div class="card-label-box">
-          <div class="card-label-title">{card_left}</div>
-          <div class="card-label-sub">AllBook.bd নোট</div>
+    <div class="body-split">
+      <div class="left-panel">
+        <div class="kicker">২০২৬ সরকারি চাকরি প্রস্তুতি নোট</div>
+        <div class="headline">{main_kw_esc}</div>
+        <div class="accent-underline">
+          <div class="u-teal"></div>
+          <div class="u-gold"></div>
         </div>
-        <div class="card-lines">
-          <div class="c-line"></div>
-          <div class="c-line short"></div>
-        </div>
-      </div>
-
-      <div class="guide-card card-mid">
-        <span class="card-badge">★ মূল গাইড</span>
-        <div class="card-label-box">
-          <div class="card-label-title">{card_mid}</div>
-          <div class="card-label-sub">সম্পূর্ণ প্রস্তুতি ২০২৬</div>
-        </div>
-        <div class="card-lines">
-          <div class="c-line"></div>
-          <div class="c-line"></div>
-          <div class="c-line short"></div>
+        <div class="subtitle">{sub_bn_esc}</div>
+        <div class="chips-row">
+          <div class="chip"><span class="chip-check">✓</span>{chip_1}</div>
+          <div class="chip"><span class="chip-check">✓</span>{chip_2}</div>
+          <div class="chip"><span class="chip-check">✓</span>{chip_3}</div>
         </div>
       </div>
 
-      <div class="guide-card card-right">
-        <span class="card-badge">MCQ টেস্ট</span>
-        <div class="card-label-box">
-          <div class="card-label-title">{card_right}</div>
-          <div class="card-label-sub">ব্যাখ্যাসহ সমাধান</div>
+      <div class="right-panel">
+        <div class="sheet-back"></div>
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <div class="sheet-head-mini">সম্পূর্ণ স্টাডি গাইড</div>
+            <div class="sheet-head-title">{card_kw}</div>
+          </div>
+          <div class="sheet-body">
+            <div class="qa-item">
+              <div class="qa-num">০১</div>
+              <div>
+                <div class="qa-text">সহজ নিয়ম ও শর্টকাট</div>
+                <div class="qa-sub">কম সময়ে মনে রাখার টেকনিক</div>
+              </div>
+            </div>
+            <div class="qa-item">
+              <div class="qa-num">০২</div>
+              <div>
+                <div class="qa-text">বিগত সালের প্রশ্নোত্তর</div>
+                <div class="qa-sub">ব্যাখ্যাসহ নির্ভুল সমাধান</div>
+              </div>
+            </div>
+            <div class="qa-item">
+              <div class="qa-num">০৩</div>
+              <div>
+                <div class="qa-text">তুলনামূলক চার্ট ও FAQ</div>
+                <div class="qa-sub">পরীক্ষার আগে দ্রুত রিভিশন</div>
+              </div>
+            </div>
+            <div class="sheet-pill">★ কমন উপযোগী সাজেশন নোট</div>
+          </div>
         </div>
-        <div class="card-lines">
-          <div class="c-line"></div>
-          <div class="c-line short"></div>
-        </div>
+        <div class="float-badge">১০০% ফ্রি</div>
       </div>
     </div>
 
-    <div class="bottom-arc">
-      <div class="cta-main">ফ্রি নোট ও প্রশ্ন সমাধান</div>
-      <div class="cta-brand">www.AllBook.bd</div>
+    <div class="footer-strip">
+      <div>ফ্রি নোট, শর্টকাট কৌশল ও মডেল টেস্ট — প্রতিদিন নতুন আপডেট</div>
+      <div class="footer-url">www.AllBook.bd</div>
     </div>
   </div>
 </body>
