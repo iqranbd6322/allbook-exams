@@ -491,8 +491,9 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
         subj_counts[s] = subj_counts.get(s, 0) + 1
     subj_summary = " | ".join(f"{k}: {to_bn(v)}টি" for k, v in subj_counts.items())
 
-    # Escape </script> safely in embedded JSON
-    questions_json = json.dumps(questions, ensure_ascii=False).replace("</", "<\\/")
+    # Use ensure_ascii=True so Blogger's HTML sanitizer NEVER converts Bengali/emoji
+    # inside <script> tags into literal HTML numeric entities like &#2494; or &#9201;
+    questions_json = json.dumps(questions, ensure_ascii=True).replace("</", "<\\/")
     config_json = json.dumps({
         "examId": exam_id,
         "title": exam_meta["full_title"],
@@ -500,7 +501,58 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
         "minutes": exam_meta["minutes"],
         "negMark": exam_meta["neg_mark"],
         "leaderboardApi": LEADERBOARD_API_URL,
-    }, ensure_ascii=False).replace("</", "<\\/")
+    }, ensure_ascii=True).replace("</", "<\\/")
+    ui_json = json.dumps({
+        "bnDigits": ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"],
+        "optLbl": ["ক", "খ", "গ", "ঘ"],
+        "liveBadge": "🔴 LIVE EXAM চলছে (দুপুর ২:০০ – রাত ১০:০০)",
+        "practiceBadge": "📘 PRACTICE MODE (সবার জন্য উন্মুক্ত)",
+        "clockIcon": "⏱ ",
+        "answeredPrefix": "উত্তর দিয়েছেন: ",
+        "qPrefix": "প্রশ্ন ",
+        "noSubmitYet": "এখনো কেউ খাতা জমা দেয়নি—আপনিই প্রথম হন! 🚀",
+        "totalPartPrefix": "মোট অংশগ্রহণকারী: ",
+        "personUnit": " জন",
+        "minUnit": " মি. ",
+        "secUnit": " সে.",
+        "lbNotSet": "লাইভ লিডারবোর্ড সক্রিয় করতে Google Sheets Web App URL যুক্ত করুন। পরীক্ষা ও রেফারেন্স সল্যুশন সম্পূর্ণ সচল আছে!",
+        "lbLoading": "মেরিট লিস্ট লোড হচ্ছে...",
+        "lbError": "মেরিট লিস্ট এই মুহূর্তে লোড করা যায়নি। একটু পর রিফ্রেশ করুন।",
+        "skippedLbl": "⚪ উত্তর দেননি",
+        "correctLbl": "✅ সঠিক উত্তর!",
+        "wrongPrefix": "❌ ভুল উত্তর (সঠিক: ",
+        "explainPrefix": "💡 ব্যাখ্যা:",
+        "refPrefix": "📌 রেফারেন্স: ",
+        "srcPrefix": "🏛️ প্ল্যাটফর্ম: ",
+        "anonName": "অজ্ঞাত পরীক্ষার্থী",
+        "defaultDist": "বাংলাদেশ",
+        "defaultStartName": "পরীক্ষার্থী",
+        "timeUpPrefix": "⏰ সময় শেষ! ",
+        "congratsPrefix": "🎉 অভিনন্দন, ",
+        "scoreMid": "! আপনার প্রাপ্ত নম্বর: ",
+        "statCorrect": "সঠিক উত্তর",
+        "statWrong": "ভুল উত্তর",
+        "statSkipped": "বাদ দিয়েছেন",
+        "statNeg": "নেগেটিভ কাটা",
+        "statTime": "সময় লেগেছে",
+        "waTitle": "🏆 AllBook.bd দৈনিক লাইভ এক্সাম রেজাল্ট",
+        "waExam": "📚 ",
+        "waUser": "👤 পরীক্ষার্থী: ",
+        "waScore": "✅ প্রাপ্ত নম্বর: ",
+        "waRight": "সঠিক: ",
+        "waWrong": ", ভুল: ",
+        "waJoin": "🔗 তুমিও পরীক্ষা দাও: ",
+        "rankCalc": "⏳ আপনার র‍্যাংক হিসাব করা হচ্ছে...",
+        "rankPrefix": "🏅 আজকের লাইভ মেরিট লিস্টে আপনার অবস্থান: ",
+        "rankMid": " জনের মধ্যে ",
+        "rankSuffix": "তম!",
+        "colRank": "র‍্যাংক",
+        "colName": "নাম",
+        "colDist": "জেলা",
+        "colScore": "নম্বর",
+        "colTime": "সময়",
+        "medals": ["🥇 ", "🥈 ", "🥉 "],
+    }, ensure_ascii=True).replace("</", "<\\/")
 
     return f"""<div style="text-align:center;margin-bottom:18px;">
   <img alt="{safe_title}" border="0" data-original-height="756" data-original-width="1344" src="{thumb_url}" title="{safe_title}" style="max-width:100%;height:auto;border-radius:12px;"/>
@@ -511,7 +563,7 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
 </p>
 <span><!--more--></span>
 
-<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-left:5px solid #097969;border-radius:10px;padding:16px 18px;margin:18px 0;font-size:15.5px;line-height:1.75;color:#1f2937;">
+<div style="background:#f0fdf4;border:1px solid #bbf7d0;border-left:5px solid #097969;border-radius:10px;padding:16px 18px;margin:18px 0;font-size:15.5px;line-height:1.75;color:#1f2937;text-align:left;">
   <div style="font-weight:700;color:#065f46;font-size:17px;margin-bottom:6px;">📋 আজকের লাইভ এক্সামের নিয়মাবলি ও প্রশ্ন বণ্টন</div>
   <div>• <strong>মোট প্রশ্ন:</strong> {count_bn}টি MCQ &nbsp;|&nbsp; <strong>মোট সময়:</strong> {min_bn} মিনিট &nbsp;|&nbsp; <strong>নেগেটিভ মার্কিং:</strong> প্রতিটি ভুল উত্তরে -{neg_bn} কাটা যাবে।</div>
   <div>• <strong>বিষয়ভিত্তিক বণ্টন:</strong> {html_lib.escape(subj_summary)}</div>
@@ -525,6 +577,13 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
     margin: 22px auto;
     font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
     color: #1f2937;
+    text-align: left;
+  }}
+  #ab-live-app * {{
+    text-align: inherit;
+  }}
+  #ab-start-screen, .ab-stat-box {{
+    text-align: center !important;
   }}
   .ab-card {{
     background: #ffffff;
@@ -816,8 +875,9 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
 (function() {{
   const CFG = {config_json};
   const QUESTIONS = {questions_json};
-  const BN = ["০","১","২","৩","৪","৫","৬","৭","৮","৯"];
-  const OPT_LBL = ["ক", "খ", "গ", "ঘ"];
+  const UI = {ui_json};
+  const BN = UI.bnDigits;
+  const OPT_LBL = UI.optLbl;
   const toBn = (s) => String(s).replace(/[0-9]/g, d => BN[d]);
 
   const modeBadge = document.getElementById("ab-mode-badge");
@@ -850,10 +910,10 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
     const hr = bdNow.getHours();
     if (isoToday === CFG.dateIso && hr >= 14 && hr < 22) {{
       modeBadge.className = "ab-live-badge";
-      modeBadge.textContent = "🔴 LIVE EXAM চলছে (দুপুর ২:০০ – রাত ১০:০০)";
+      modeBadge.textContent = UI.liveBadge;
     }} else {{
       modeBadge.className = "ab-practice-badge";
-      modeBadge.textContent = "📘 PRACTICE MODE (সবার জন্য উন্মুক্ত)";
+      modeBadge.textContent = UI.practiceBadge;
     }}
   }}
   updateLiveBadge();
@@ -861,14 +921,14 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
   function formatTime(sec) {{
     const m = String(Math.floor(sec / 60)).padStart(2, "0");
     const s = String(sec % 60).padStart(2, "0");
-    return "⏱ " + toBn(m) + ":" + toBn(s);
+    return UI.clockIcon + toBn(m) + ":" + toBn(s);
   }}
 
   function renderQuestions() {{
     qWrap.innerHTML = "";
     userAnswers = {{}};
     submitted = false;
-    progTxt.textContent = "উত্তর দিয়েছেন: ০ / " + toBn(QUESTIONS.length);
+    progTxt.textContent = UI.answeredPrefix + toBn(0) + " / " + toBn(QUESTIONS.length);
 
     QUESTIONS.forEach((item, idx) => {{
       const card = document.createElement("div");
@@ -884,8 +944,8 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
 
       card.innerHTML =
         '<div class="ab-q-meta">' +
-          '<span class="ab-subj-tag">' + item.subject + ' • ' + item.topic + '</span>' +
-          '<span style="color:#64748b;font-weight:600;">প্রশ্ন ' + toBn(idx + 1) + ' / ' + toBn(QUESTIONS.length) + '</span>' +
+          '<span class="ab-subj-tag">' + item.subject + ' \\u2022 ' + item.topic + '</span>' +
+          '<span style="color:#64748b;font-weight:600;">' + UI.qPrefix + toBn(idx + 1) + ' / ' + toBn(QUESTIONS.length) + '</span>' +
         '</div>' +
         '<div class="ab-q-title">' + toBn(idx + 1) + '. ' + item.q + '</div>' +
         '<div class="ab-opts-wrap">' + optsHtml + '</div>' +
@@ -898,7 +958,7 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
         if (submitted) return;
         const qi = Number(this.name.replace("abq_", ""));
         userAnswers[qi] = Number(this.value);
-        progTxt.textContent = "উত্তর দিয়েছেন: " + toBn(Object.keys(userAnswers).length) + " / " + toBn(QUESTIONS.length);
+        progTxt.textContent = UI.answeredPrefix + toBn(Object.keys(userAnswers).length) + " / " + toBn(QUESTIONS.length);
       }});
     }});
   }}
@@ -925,20 +985,20 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
 
   function renderLeaderboard(data) {{
     if (!data || !data.ok || !data.top || data.top.length === 0) {{
-      lbContent.innerHTML = '<div style="padding:8px 0;color:#64748b;">এখনো কেউ খাতা জমা দেয়নি—আপনিই প্রথম হন! 🚀</div>';
+      lbContent.innerHTML = '<div style="padding:8px 0;color:#64748b;">' + UI.noSubmitYet + '</div>';
       return;
     }}
-    let html = '<div style="margin-bottom:6px;font-weight:600;color:#065f46;">মোট অংশগ্রহণকারী: ' + toBn(data.totalParticipants) + ' জন</div>';
-    html += '<div style="overflow-x:auto;"><table class="ab-lb-table"><thead><tr><th>র‍্যাংক</th><th>নাম</th><th>জেলা</th><th>নম্বর</th><th>সময়</th></tr></thead><tbody>';
+    let html = '<div style="margin-bottom:6px;font-weight:600;color:#065f46;">' + UI.totalPartPrefix + toBn(data.totalParticipants) + UI.personUnit + '</div>';
+    html += '<div style="overflow-x:auto;"><table class="ab-lb-table"><thead><tr><th>' + UI.colRank + '</th><th>' + UI.colName + '</th><th>' + UI.colDist + '</th><th>' + UI.colScore + '</th><th>' + UI.colTime + '</th></tr></thead><tbody>';
     data.top.forEach((r, i) => {{
-      const medal = i === 0 ? "🥇 " : (i === 1 ? "🥈 " : (i === 2 ? "🥉 " : ""));
+      const medal = i < 3 ? UI.medals[i] : "";
       const mins = Math.floor((r.timeSec || 0) / 60);
       const secs = (r.timeSec || 0) % 60;
       html += '<tr><td><strong>' + medal + toBn(i + 1) + '</strong></td>' +
         '<td>' + escapeHtml(r.name) + '</td>' +
         '<td>' + escapeHtml(r.district || "-") + '</td>' +
         '<td><strong>' + toBn(Number(r.score).toFixed(2)) + '</strong> / ' + toBn(r.total || QUESTIONS.length) + '</td>' +
-        '<td>' + toBn(mins) + ' মি. ' + toBn(secs) + ' সে.</td></tr>';
+        '<td>' + toBn(mins) + UI.minUnit + toBn(secs) + UI.secUnit + '</td></tr>';
     }});
     html += '</tbody></table></div>';
     lbContent.innerHTML = html;
@@ -946,15 +1006,15 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
 
   function loadLeaderboard() {{
     if (!CFG.leaderboardApi) {{
-      lbContent.innerHTML = '<div style="padding:6px 0;color:#64748b;">লাইভ লিডারবোর্ড সক্রিয় করতে Google Sheets Web App URL যুক্ত করুন। পরীক্ষা ও রেফারেন্স সল্যুশন সম্পূর্ণ সচল আছে!</div>';
+      lbContent.innerHTML = '<div style="padding:6px 0;color:#64748b;">' + UI.lbNotSet + '</div>';
       return;
     }}
-    lbContent.textContent = "মেরিট লিস্ট লোড হচ্ছে...";
+    lbContent.textContent = UI.lbLoading;
     fetch(CFG.leaderboardApi + "?examId=" + encodeURIComponent(CFG.examId))
       .then(r => r.json())
       .then(renderLeaderboard)
       .catch(() => {{
-        lbContent.innerHTML = '<div style="color:#64748b;">মেরিট লিস্ট এই মুহূর্তে লোড করা যায়নি। একটু পর রিফ্রেশ করুন।</div>';
+        lbContent.innerHTML = '<div style="color:#64748b;">' + UI.lbError + '</div>';
       }});
   }}
 
@@ -979,55 +1039,55 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
       let statusTxt = "";
       if (chosen === -1) {{
         skipped++;
-        statusTxt = '<span style="color:#b45309;font-weight:700;">⚪ উত্তর দেননি</span>';
+        statusTxt = '<span style="color:#b45309;font-weight:700;">' + UI.skippedLbl + '</span>';
       }} else if (chosen === item.answer) {{
         correct++;
-        statusTxt = '<span style="color:#15803d;font-weight:700;">✅ সঠিক উত্তর!</span>';
+        statusTxt = '<span style="color:#15803d;font-weight:700;">' + UI.correctLbl + '</span>';
       }} else {{
         wrong++;
-        statusTxt = '<span style="color:#b91c1c;font-weight:700;">❌ ভুল উত্তর (সঠিক: ' + OPT_LBL[item.answer] + ')</span>';
+        statusTxt = '<span style="color:#b91c1c;font-weight:700;">' + UI.wrongPrefix + OPT_LBL[item.answer] + ')</span>';
       }}
 
       const sol = document.getElementById("ab-sol-" + idx);
       sol.style.display = "block";
       sol.innerHTML =
         '<div>' + statusTxt + '</div>' +
-        '<div style="margin-top:4px;"><strong>💡 ব্যাখ্যা:</strong> ' + item.explain + '</div>' +
+        '<div style="margin-top:4px;"><strong>' + UI.explainPrefix + '</strong> ' + item.explain + '</div>' +
         '<div class="ab-ref-row">' +
-          '<span class="ab-ref-pill">📌 রেফারেন্স: ' + item.exam_ref + '</span>' +
-          '<span class="ab-src-pill">🏛️ প্ল্যাটফর্ম: ' + item.source_platform + '</span>' +
+          '<span class="ab-ref-pill">' + UI.refPrefix + item.exam_ref + '</span>' +
+          '<span class="ab-src-pill">' + UI.srcPrefix + item.source_platform + '</span>' +
         '</div>';
     }});
 
     const negDeduct = wrong * CFG.negMark;
     const finalScore = Math.max(0, Number((correct - negDeduct).toFixed(2)));
     const pct = Math.round((finalScore / QUESTIONS.length) * 100);
-    const name = (document.getElementById("ab-user-name").value || "").trim() || "অজ্ঞাত পরীক্ষার্থী";
-    const dist = (document.getElementById("ab-user-dist").value || "").trim() || "বাংলাদেশ";
+    const name = (document.getElementById("ab-user-name").value || "").trim() || UI.anonName;
+    const dist = (document.getElementById("ab-user-dist").value || "").trim() || UI.defaultDist;
 
     document.getElementById("ab-result-header").textContent =
-      (autoTimeUp ? "⏰ সময় শেষ! " : "🎉 অভিনন্দন, ") + name + "! আপনার প্রাপ্ত নম্বর: " + toBn(finalScore.toFixed(2)) + " / " + toBn(QUESTIONS.length) + " (" + toBn(pct) + "%)";
+      (autoTimeUp ? UI.timeUpPrefix : UI.congratsPrefix) + name + UI.scoreMid + toBn(finalScore.toFixed(2)) + " / " + toBn(QUESTIONS.length) + " (" + toBn(pct) + "%)";
 
     document.getElementById("ab-result-grid").innerHTML =
-      '<div class="ab-stat-box"><div class="ab-stat-num" style="color:#16a34a;">' + toBn(correct) + '</div><div class="ab-stat-lbl">সঠিক উত্তর</div></div>' +
-      '<div class="ab-stat-box"><div class="ab-stat-num" style="color:#dc2626;">' + toBn(wrong) + '</div><div class="ab-stat-lbl">ভুল উত্তর</div></div>' +
-      '<div class="ab-stat-box"><div class="ab-stat-num" style="color:#64748b;">' + toBn(skipped) + '</div><div class="ab-stat-lbl">বাদ দিয়েছেন</div></div>' +
-      '<div class="ab-stat-box"><div class="ab-stat-num" style="color:#b45309;">-' + toBn(negDeduct.toFixed(2)) + '</div><div class="ab-stat-lbl">নেগেটিভ কাটা</div></div>' +
-      '<div class="ab-stat-box"><div class="ab-stat-num">' + toBn(Math.floor(timeTakenSec/60)) + ' মি. ' + toBn(timeTakenSec%60) + ' সে.</div><div class="ab-stat-lbl">সময় লেগেছে</div></div>';
+      '<div class="ab-stat-box"><div class="ab-stat-num" style="color:#16a34a;">' + toBn(correct) + '</div><div class="ab-stat-lbl">' + UI.statCorrect + '</div></div>' +
+      '<div class="ab-stat-box"><div class="ab-stat-num" style="color:#dc2626;">' + toBn(wrong) + '</div><div class="ab-stat-lbl">' + UI.statWrong + '</div></div>' +
+      '<div class="ab-stat-box"><div class="ab-stat-num" style="color:#64748b;">' + toBn(skipped) + '</div><div class="ab-stat-lbl">' + UI.statSkipped + '</div></div>' +
+      '<div class="ab-stat-box"><div class="ab-stat-num" style="color:#b45309;">-' + toBn(negDeduct.toFixed(2)) + '</div><div class="ab-stat-lbl">' + UI.statNeg + '</div></div>' +
+      '<div class="ab-stat-box"><div class="ab-stat-num">' + toBn(Math.floor(timeTakenSec/60)) + UI.minUnit + toBn(timeTakenSec%60) + UI.secUnit + '</div><div class="ab-stat-lbl">' + UI.statTime + '</div></div>';
 
     resultScreen.style.display = "block";
     submitBtn.style.display = "none";
     retryBtn.style.display = "inline-block";
     resultScreen.scrollIntoView({{ behavior: "smooth", block: "center" }});
 
-    lastScoreSummary = "🏆 AllBook.bd দৈনিক লাইভ এক্সাম রেজাল্ট\\n" +
-      "📚 " + CFG.title + "\\n" +
-      "👤 পরীক্ষার্থী: " + name + " (" + dist + ")\\n" +
-      "✅ প্রাপ্ত নম্বর: " + toBn(finalScore.toFixed(2)) + " / " + toBn(QUESTIONS.length) + " (সঠিক: " + toBn(correct) + ", ভুল: " + toBn(wrong) + ")\\n" +
-      "🔗 তুমিও পরীক্ষা দাও: " + window.location.href;
+    lastScoreSummary = UI.waTitle + "\\n" +
+      UI.waExam + CFG.title + "\\n" +
+      UI.waUser + name + " (" + dist + ")\\n" +
+      UI.waScore + toBn(finalScore.toFixed(2)) + " / " + toBn(QUESTIONS.length) + " (" + UI.waRight + toBn(correct) + UI.waWrong + toBn(wrong) + ")\\n" +
+      UI.waJoin + window.location.href;
 
     if (CFG.leaderboardApi) {{
-      document.getElementById("ab-rank-banner").textContent = "⏳ আপনার র‍্যাংক হিসাব করা হচ্ছে...";
+      document.getElementById("ab-rank-banner").textContent = UI.rankCalc;
       fetch(CFG.leaderboardApi, {{
         method: "POST",
         headers: {{ "Content-Type": "text/plain;charset=utf-8" }},
@@ -1046,7 +1106,7 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
       .then(res => {{
         if (res && res.ok) {{
           document.getElementById("ab-rank-banner").textContent =
-            "🏅 আজকের লাইভ মেরিট লিস্টে আপনার অবস্থান: " + toBn(res.totalParticipants) + " জনের মধ্যে " + toBn(res.rank) + "তম!";
+            UI.rankPrefix + toBn(res.totalParticipants) + UI.rankMid + toBn(res.rank) + UI.rankSuffix;
           renderLeaderboard(res);
         }} else {{
           document.getElementById("ab-rank-banner").textContent = "";
@@ -1061,7 +1121,7 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
   startBtn.addEventListener("click", () => {{
     const nameInput = document.getElementById("ab-user-name");
     if (!nameInput.value.trim()) {{
-      nameInput.value = "পরীক্ষার্থী";
+      nameInput.value = UI.defaultStartName;
     }}
     startScreen.style.display = "none";
     examScreen.style.display = "block";
