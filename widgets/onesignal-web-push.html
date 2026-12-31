@@ -1,0 +1,36 @@
+<!-- AllBook.bd — OneSignal Free Web Push Notification Widget -->
+<!-- Paste this right before </head> in Blogger Theme -> Edit HTML -->
+<!-- Replace YOUR_ONESIGNAL_APP_ID with your real App ID from https://onesignal.com -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer="defer"></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "YOUR_ONESIGNAL_APP_ID",
+      notifyButton: {
+        enable: true,
+        size: "medium",
+        position: "bottom-left",
+        theme: "default",
+        colors: {
+          "circle.background": "#097969",
+          "circle.foreground": "#ffffff",
+          "badge.background": "#f59e0b",
+          "badge.foreground": "#111827"
+        },
+        text: {
+          "tip.state.unsubscribed": "চাকরির নোটিফিকেশন চালু করুন",
+          "tip.state.subscribed": "চাকরির নোটিফিকেশন চালু আছে",
+          "tip.state.blocked": "নোটিফিকেশন ব্লক করা আছে",
+          "message.prenotify": "বিসিএস, পুলিশ, আর্মি, ব্যাংক ও সরকারি চাকরির ফ্রি অ্যালার্ট পেতে ক্লিক করুন!",
+          "message.action.subscribed": "ধন্যবাদ! এখন থেকে নতুন চাকরির সার্কুলার ও রেজাল্টের অ্যালার্ট পাবেন।",
+          "message.action.resubscribed": "নোটিফিকেশন পুনরায় চালু হয়েছে!",
+          "message.action.unsubscribed": "নোটিফিকেশন বন্ধ করা হয়েছে।",
+          "dialog.main.title": "AllBook.bd জব অ্যালার্ট",
+          "dialog.main.button.subscribe": "চালু করুন",
+          "dialog.main.button.unsubscribe": "বন্ধ করুন"
+        }
+      }
+    });
+  });
+</script>

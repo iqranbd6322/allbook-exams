@@ -1,0 +1,65 @@
+name: All-Sector Govt Job News & Result Monitor (AllBook.bd)
+
+on:
+  schedule:
+    # Runs automatically every 2 hours (24/7 lifetime free monitoring)
+    - cron: '15 */2 * * *'
+  workflow_dispatch:
+    inputs:
+      draft_mode:
+        description: 'Save new job notices as Draft? (true/false)'
+        required: false
+        default: 'false'
+      max_posts:
+        description: 'Max new posts per run (default 3)'
+        required: false
+        default: '3'
+
+permissions:
+  contents: write
+
+jobs:
+  job-news-monitor:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install --quiet google-api-python-client google-auth
+
+      - name: Scan all 18 official BD govt portals & publish new notices + push alerts
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BLOGGER_CLIENT_ID: ${{ secrets.BLOGGER_CLIENT_ID }}
+          BLOGGER_CLIENT_SECRET: ${{ secrets.BLOGGER_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+          ONESIGNAL_APP_ID: ${{ secrets.ONESIGNAL_APP_ID }}
+          ONESIGNAL_REST_API_KEY: ${{ secrets.ONESIGNAL_REST_API_KEY }}
+          GREEN_API_ID: ${{ secrets.GREEN_API_ID }}
+          GREEN_API_TOKEN: ${{ secrets.GREEN_API_TOKEN }}
+          WHATSAPP_GROUP_ID: ${{ secrets.WHATSAPP_GROUP_ID }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          ARGS="--run --max-posts ${{ github.event.inputs.max_posts || '3' }}"
+          if [ "${{ github.event.inputs.draft_mode }}" = "true" ]; then
+            ARGS="$ARGS --draft"
+          fi
+          python scripts/job_news_bot.py $ARGS
+
+      - name: Save updated seen notices tracker
+        run: |
+          git config user.name "AllBook Job Monitor"
+          git config user.email "bot@allbook.bd"
+          if [ -n "$(git status --porcelain data/seen_job_notices.json)" ]; then
+            git add data/seen_job_notices.json
+            git commit -m "chore: update seen official govt job notices"
+            git push
+          fi
