@@ -997,7 +997,7 @@ def share_to_channels(title: str, post_url: str):
             print(f"[WHATSAPP WARN] Could not share: {e}")
 
     tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or "@allbook_bd"
     if tg_token and tg_chat:
         try:
             url = f"https://api.telegram.org/bot{tg_token}/sendMessage"

@@ -1186,21 +1186,6 @@ def get_blogger_service():
 
 
 def share_live_exam_to_whatsapp(exam_meta: dict, post_url: str):
-    wa_id = os.environ.get("GREEN_API_ID", "").strip()
-    wa_token = os.environ.get("GREEN_API_TOKEN", "").strip()
-    wa_group = os.environ.get("WHATSAPP_GROUP_ID", "").strip()
-    wa_api_url = os.environ.get("GREEN_API_URL", "").strip().rstrip("/")
-
-    if not (wa_id and wa_token and wa_group):
-        print("[WHATSAPP] Skipping share (secrets not configured).")
-        return
-
-    if not wa_api_url:
-        if len(wa_id) >= 10 and wa_id[:4].isdigit():
-            wa_api_url = f"https://{wa_id[:4]}.api.greenapi.com"
-        else:
-            wa_api_url = "https://api.green-api.com"
-
     count_bn = to_bn(exam_meta["count"])
     min_bn = to_bn(exam_meta["minutes"])
     neg_bn = to_bn(f"{exam_meta['neg_mark']:.2f}")
@@ -1215,22 +1200,56 @@ def share_live_exam_to_whatsapp(exam_meta: dict, post_url: str):
         f"#LiveExam #BCS #PrimaryJob #AllBookBD"
     )
 
-    try:
-        url = f"{wa_api_url}/waInstance{wa_id}/sendMessage/{wa_token}"
-        payload = {"chatId": wa_group, "message": msg}
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers={"Content-Type": "application/json"},
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=20) as r:
-            body = r.read().decode("utf-8", errors="replace")
-            print(f"[WHATSAPP] Live Exam shared! Status: {r.status} | {body[:200]}")
-    except urllib.error.HTTPError as e:
-        print(f"[WHATSAPP WARN] HTTP {e.code}: {e.read().decode('utf-8', errors='replace')[:300]}")
-    except Exception as e:
-        print(f"[WHATSAPP WARN] Could not share: {e}")
+    wa_id = os.environ.get("GREEN_API_ID", "").strip()
+    wa_token = os.environ.get("GREEN_API_TOKEN", "").strip()
+    wa_group = os.environ.get("WHATSAPP_GROUP_ID", "").strip()
+    wa_api_url = os.environ.get("GREEN_API_URL", "").strip().rstrip("/")
+
+    if wa_id and wa_token and wa_group:
+        if not wa_api_url:
+            if len(wa_id) >= 10 and wa_id[:4].isdigit():
+                wa_api_url = f"https://{wa_id[:4]}.api.greenapi.com"
+            else:
+                wa_api_url = "https://api.green-api.com"
+        try:
+            url = f"{wa_api_url}/waInstance{wa_id}/sendMessage/{wa_token}"
+            payload = {"chatId": wa_group, "message": msg}
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=20) as r:
+                body = r.read().decode("utf-8", errors="replace")
+                print(f"[WHATSAPP] Live Exam shared! Status: {r.status} | {body[:200]}")
+        except urllib.error.HTTPError as e:
+            print(f"[WHATSAPP WARN] HTTP {e.code}: {e.read().decode('utf-8', errors='replace')[:300]}")
+        except Exception as e:
+            print(f"[WHATSAPP WARN] Could not share: {e}")
+    else:
+        print("[WHATSAPP] Skipping share (secrets not configured).")
+
+    tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or "@allbook_bd"
+    if tg_token and tg_chat:
+        try:
+            url = f"https://api.telegram.org/bot{tg_token}/sendMessage"
+            payload = {"chat_id": tg_chat, "text": msg}
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            with urllib.request.urlopen(req, timeout=20) as r:
+                print(f"[TELEGRAM] Live Exam shared to {tg_chat}! Status: {r.status}")
+        except urllib.error.HTTPError as e:
+            print(f"[TELEGRAM WARN] HTTP {e.code}: {e.read().decode('utf-8', errors='replace')[:300]}")
+        except Exception as e:
+            print(f"[TELEGRAM WARN] Could not share: {e}")
+    else:
+        print("[TELEGRAM] Skipping share (TELEGRAM_BOT_TOKEN not configured).")
 
 
 def build_today_meta(day_override: str | None = None) -> dict:

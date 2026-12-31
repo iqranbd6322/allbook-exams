@@ -1027,7 +1027,7 @@ def send_telegram_and_whatsapp(title: str, notice: dict, post_url: str):
         f"✅ প্রতিদিন ফ্রি লাইভ এক্সাম ও চাকরির আপডেট পেতে সাথেই থাকুন — AllBook.bd"
     )
     tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or "@allbook_bd"
     if tg_token and tg_chat:
         try:
             req = urllib.request.Request(
@@ -1037,17 +1037,23 @@ def send_telegram_and_whatsapp(title: str, notice: dict, post_url: str):
                 method="POST",
             )
             urllib.request.urlopen(req, timeout=15).read()
-            print("  [TELEGRAM] Alert sent")
+            print(f"  [TELEGRAM] Alert sent to {tg_chat}")
         except Exception as e:
             print(f"  [TELEGRAM WARN] {e}")
 
     wa_id = os.environ.get("GREEN_API_ID", "").strip()
     wa_token = os.environ.get("GREEN_API_TOKEN", "").strip()
     wa_group = os.environ.get("WHATSAPP_GROUP_ID", "").strip()
+    wa_api_url = os.environ.get("GREEN_API_URL", "").strip().rstrip("/")
     if wa_id and wa_token and wa_group:
+        if not wa_api_url:
+            if len(wa_id) >= 10 and wa_id[:4].isdigit():
+                wa_api_url = f"https://{wa_id[:4]}.api.greenapi.com"
+            else:
+                wa_api_url = "https://api.green-api.com"
         try:
             req = urllib.request.Request(
-                f"https://api.green-api.com/waInstance{wa_id}/sendMessage/{wa_token}",
+                f"{wa_api_url}/waInstance{wa_id}/sendMessage/{wa_token}",
                 data=json.dumps({"chatId": wa_group, "message": msg}).encode("utf-8"),
                 headers={"Content-Type": "application/json"},
                 method="POST",
