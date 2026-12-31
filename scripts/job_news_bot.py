@@ -185,19 +185,26 @@ OFFICIAL_PORTALS = [
     },
 ]
 
-# Keywords that identify genuine job circulars, exam schedules, admit cards, or results
+# Strict keywords: ONLY public job circulars, job exam schedules, admit cards, seat plans, or job results
 JOB_NEWS_KEYWORDS = [
-    "নিয়োগ", "নিয়োগ", "বিজ্ঞপ্তি", "সার্কুলার", "ফলাফল", "রেজাল্ট", "ফল প্রকাশ",
-    "সময়সূচি", "সময়সূচি", "পরীক্ষার তারিখ", "পরীক্ষা", "প্রবেশপত্র", "আসন বিন্যাস",
-    "মৌখিক", "ভাইভা", "লিখিত", "প্রিলিমিনারি", "সুপারিশ", "মেধাতালিকা",
-    "circular", "recruitment", "vacancy", "admit", "result", "exam", "schedule",
-    "viva", "merit", "written", "preliminary", "seat plan", "officer", "soldier",
-    "সৈনিক", "কনস্টেবল", "সাব-ইন্সপেক্টর", "ক্যাডেট", "অফিসার",
+    "নিয়োগ বিজ্ঞপ্তি", "নিয়োগ বিজ্ঞপ্তি", "নিয়োগ", "নিয়োগ", "চাকরি", "সার্কুলার",
+    "প্রবেশপত্র", "আসন বিন্যাস", "ফলাফল", "রেজাল্ট", "ফল প্রকাশ", "মেধাতালিকা",
+    "লিখিত পরীক্ষা", "প্রিলিমিনারি", "মৌখিক পরীক্ষা", "ভাইভা", "ব্যবহারিক পরীক্ষা",
+    "পরীক্ষার সময়সূচি", "পরীক্ষার সময়সূচি", "পরীক্ষার তারিখ", "চূড়ান্ত ফলাফল", "চূড়ান্ত ফলাফল",
+    "সুপারিশ", "সৈনিক", "কনস্টেবল", "সাব-ইন্সপেক্টর", "ক্যাডেট",
+    "job circular", "recruitment", "vacancy", "admit card", "seat plan",
+    "exam schedule", "written result", "preliminary result", "final result", "viva schedule", "merit list",
 ]
 
+# Strict blocklist: reject auctions, tenders, internal/departmental exams, officer lists, transfers, etc.
 IGNORE_LINK_WORDS = [
-    "টেন্ডার", "দরপত্র", "tender", "e-gp", "অফিস আদেশ", "বদলি", "ছুটি", "পাসপোর্ট",
-    "অনাপত্তি", "noc", "ভ্রমণ", "প্রশিক্ষণ", "সেমিনার", "সভার নোটিশ", "কর্মশালা",
+    "নিলাম", "পুনঃনিলাম", "auction", "টেন্ডার", "দরপত্র", "tender", "e-gp", "কোটেশন", "ইজারা",
+    "সিনিয়র স্কেল", "সিনিয়র স্কেল", "বিভাগীয় পরীক্ষা", "বিভাগীয় পরীক্ষা", "departmental exam",
+    "অফিসার তালিকা", "কর্মকর্তার তালিকা", "জ্যেষ্ঠতা", "পদোন্নতি", "পদায়ন", "পদায়ন", "বদলি",
+    "অফিস আদেশ", "প্রজ্ঞাপন", "ছুটি", "বহিঃবাংলাদেশ", "পাসপোর্ট", "অনাপত্তি", "noc",
+    "ভ্রমণ", "প্রশিক্ষণ", "সেমিনার", "সভার", "কর্মশালা", "বাজেট", "অডিট", "পেনশন",
+    "ভাতা", "উপবৃত্তি", "বই বিতরণ", "ভর্তি বিজ্ঞপ্তি", "তদন্ত", "বরখাস্ত", "বিভাগীয় মামলা",
+    "কাস্টম", "শুল্ক", "ভ্যাট", "আয়কর", "আয়কর", "শোক", "দিবস", "উদযাপন", "কমিটি গঠন",
 ]
 
 
@@ -341,12 +348,15 @@ def call_ai_text(prompt: str) -> str:
     return res["candidates"][0]["content"]["parts"][0]["text"]
 
 
-def build_news_post_html(notice: dict) -> tuple[str, str, str]:
-    """Return (post_title, meta_desc, html_body) — 100% original & grounded in the official notice."""
+def build_news_post_html(notice: dict) -> tuple[str, str, str] | None:
+    """
+    Validate via AI gatekeeper that the notice is strictly a public job circular,
+    job exam date/schedule, admit card/seat plan, or job exam result.
+    Returns (post_title, meta_desc, html_body) or None if rejected.
+    """
     now_str = datetime.now(BD_TZ).strftime("%d %B %Y")
-    prompt = f"""তুমি বাংলাদেশের বিশ্বস্ত চাকরি ও প্রস্তুতি পোর্টাল AllBook.bd-এর সংবাদ সম্পাদক।
-নিচের যাচাইকৃত অফিশিয়াল সরকারি নোটিশটি নিয়ে ১০০% মৌলিক, নির্ভুল ও AdSense-safe বাংলা নিউজ পোস্ট তৈরি করো।
-শুধুমাত্র একটি valid JSON অবজেক্ট দাও (কোনো markdown ```json দেবে না):
+    prompt = f"""তুমি বাংলাদেশের বিশ্বস্ত চাকরি ও প্রস্তুতি পোর্টাল AllBook.bd-এর সিনিয়র সম্পাদক।
+প্রথমে কঠোরভাবে যাচাই করো নিচের নোটিশটি সাধারণ চাকরিপ্রার্থীদের জন্য **সত্যিকারের চাকরির বিজ্ঞপ্তি (নতুন নিয়োগ), চাকরির পরীক্ষার তারিখ/সময়সূচি, চাকরির অ্যাডমিট কার্ড/সিট প্ল্যান, অথবা চাকরির পরীক্ষার রেজাল্ট/ফলাফল** কি না।
 
 প্রতিষ্ঠান: {notice['org_bn']}
 ধরন: {notice['notice_type']}
@@ -354,10 +364,14 @@ def build_news_post_html(notice: dict) -> tuple[str, str, str]:
 অফিশিয়াল লিংক: {notice['source_url']}
 প্রকাশের তারিখ: {now_str}
 
-কঠোর নিয়ম:
-1. নোটিশে যা নেই তেমন কোনো কাল্পনিক পদসংখ্যা, বেতন বা তারিখ বানাবে না।
-2. JSON কাঠামো:
+কঠোর যাচাইকরণ নিয়ম:
+- যদি এটি নিলাম/পুনঃনিলাম, টেন্ডার/দরপত্র, অফিসার তালিকা, বদলি/পদায়ন/পদোন্নতি, সিনিয়র স্কেল/বিভাগীয় পরীক্ষা, প্রশিক্ষণ, অফিস আদেশ, ছুটি, শুল্ক/ভ্যাট বা সাধারণ প্রশাসনিক নোটিশ হয় — তাহলে অবশ্যই "is_valid_job_news": false দেবে।
+- শুধুমাত্র নতুন চাকরির নিয়োগ বিজ্ঞপ্তি (পদের নাম/আবেদন/বয়সসীমা), চাকরির পরীক্ষার তারিখ/সময়সূচি (প্রিলিমিনারি/লিখিত/ভাইভা), অ্যাডমিট কার্ড/আসন বিন্যাস, অথবা চাকরির পরীক্ষার ফলাফল/রেজাল্ট হলেই "is_valid_job_news": true দেবে।
+- নোটিশে যা নেই তেমন কোনো কাল্পনিক পদসংখ্যা, বেতন বা তারিখ বানাবে না।
+- শুধুমাত্র একটি valid JSON অবজেক্ট দাও (কোনো markdown ```json দেবে না):
 {{
+  "is_valid_job_news": true,
+  "reject_reason": "",
   "seo_title": "আকর্ষণীয় ও নির্ভুল বাংলা শিরোনাম (সর্বোচ্চ ৯৫ অক্ষর)",
   "meta_description": "ঠিক ১৩০-১৪০ অক্ষরের মধ্যে বাংলা SEO বিবরণ।",
   "summary": "৩-৪ লাইনের সহজ ও নির্ভুল মূল সংবাদ।",
@@ -371,6 +385,10 @@ def build_news_post_html(notice: dict) -> tuple[str, str, str]:
     raw = re.sub(r"\s*```$", "", raw)
     s, e = raw.find("{"), raw.rfind("}")
     data = json.loads(raw[s : e + 1])
+
+    if not data.get("is_valid_job_news", False):
+        print(f"  [SKIPPED BY AI FILTER] {notice['title'][:75]} | Reason: {data.get('reject_reason', 'Not a job circular/exam/result')}")
+        return None
 
     esc = html_lib.escape
     post_title = str(data.get("seo_title") or f"{notice['org_bn']} — {notice['notice_type']}: {notice['title'][:65]}").strip()
@@ -553,7 +571,10 @@ def main():
                 continue
 
             try:
-                post_title, meta_desc, html_body = build_news_post_html(n)
+                built = build_news_post_html(n)
+                if built is None:
+                    continue
+                post_title, meta_desc, html_body = built
                 labels = list(dict.fromkeys(n["labels"] + [n["notice_type"]]))
                 body = {"kind": "blogger#post", "title": post_title, "content": html_body, "labels": labels}
                 res = blogger.posts().insert(blogId=BLOG_ID, body=body, isDraft=args.draft).execute()
