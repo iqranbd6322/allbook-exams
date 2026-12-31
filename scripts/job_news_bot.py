@@ -689,6 +689,30 @@ def fetch_html(url: str, timeout: int = 18) -> str:
         return ""
 
 
+def resolve_official_pdf_url(source_url: str) -> str:
+    """
+    Find the direct official .pdf URL for a government job notice.
+    1) If source_url itself is a .pdf link, return it directly.
+    2) Otherwise fetch the official notice detail page and extract its embedded/linked .pdf URL.
+    Returns '' if no direct PDF file exists on the official page.
+    """
+    if not source_url:
+        return ""
+    if re.search(r"\.pdf(?:\?.*)?$", source_url, re.I):
+        return source_url
+
+    detail_html = fetch_html(source_url, timeout=15)
+    if not detail_html:
+        return ""
+
+    # Look for href="..." or src="..." ending in .pdf
+    for m in re.finditer(r'(?:href|src)=["\']([^"\']+\.pdf(?:\?[^"\']*)?)["\']', detail_html, re.I):
+        cand = html_lib.unescape(m.group(1)).strip()
+        if cand:
+            return urllib.parse.urljoin(source_url, cand)
+    return ""
+
+
 def classify_notice(title: str) -> str:
     t = title.lower()
     if any(k in t for k in ("ফলাফল", "রেজাল্ট", "ফল প্রকাশ", "মেধাতালিকা", "result", "merit", "নির্বাচিত")):
@@ -864,6 +888,7 @@ def build_news_post_package(notice: dict) -> dict | None:
     ).strip()
 
     thumb_url = f"{RAW_BASE}/thumbs/{slug}.webp"
+    pdf_url = resolve_official_pdf_url(notice["source_url"])
     esc = html_lib.escape
 
     ld_json = json.dumps(
@@ -886,6 +911,27 @@ def build_news_post_package(notice: dict) -> dict | None:
         if str(p).strip()
     )
 
+    if pdf_url:
+        gview_url = f"https://docs.google.com/gview?embedded=true&url={urllib.parse.quote(pdf_url, safe='')}"
+        official_pdf_section = f"""  <div style="background:#f0fdf4;border:2px solid {BRAND_PRIMARY};border-radius:12px;padding:18px 20px;margin-top:26px;">
+    <h2 style="margin:0 0 8px 0;color:{BRAND_DARK};font-size:20px;">📄 মূল অফিশিয়াল বিজ্ঞপ্তি (PDF) — ১ ক্লিকে দেখুন ও ডাউনলোড করুন</h2>
+    <p style="margin:0 0 14px 0;font-size:15px;color:#374151;">১০০% নির্ভুল তথ্য নিশ্চিত করতে সরাসরি <strong>{esc(notice['org_bn'])}</strong>-এর অফিশিয়াল ওয়েবসাইটের মূল পিডিএফ কপি নিচে যুক্ত করা হলো:</p>
+    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
+      <a href="{esc(pdf_url)}" target="_blank" rel="noopener noreferrer nofollow" style="display:inline-block;background:{BRAND_PRIMARY};color:#ffffff;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none;">👁️ মূল পিডিএফ দেখুন (View Official PDF)</a>
+      <a href="{esc(pdf_url)}" download="" target="_blank" rel="noopener noreferrer nofollow" style="display:inline-block;background:#d97706;color:#ffffff;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none;">📥 পিডিএফ ডাউনলোড করুন (Download PDF)</a>
+    </div>
+    <div style="border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#ffffff;">
+      <iframe src="{esc(gview_url)}" style="width:100%;height:560px;border:0;" loading="lazy" title="Official Notice PDF"></iframe>
+    </div>
+    <p style="margin:10px 0 0 0;font-size:13.5px;color:#4b5563;">অফিশিয়াল সোর্স: <a href="{esc(notice['source_url'])}" target="_blank" rel="noopener noreferrer nofollow" style="color:{BRAND_PRIMARY};font-weight:600;">{esc(notice['source_url'])}</a></p>
+  </div>"""
+    else:
+        official_pdf_section = f"""  <div style="background:#f0fdf4;border:2px solid {BRAND_PRIMARY};border-radius:12px;padding:18px 20px;margin-top:26px;">
+    <h2 style="margin:0 0 8px 0;color:{BRAND_DARK};font-size:20px;">📄 মূল অফিশিয়াল বিজ্ঞপ্তি (Official Notice)</h2>
+    <p style="margin:0 0 14px 0;font-size:15px;color:#374151;">১০০% নির্ভুল তথ্য যাচাই করতে নিচের বাটনে ক্লিক করে সরাসরি <strong>{esc(notice['org_bn'])}</strong>-এর মূল বিজ্ঞপ্তিটি দেখুন ও ডাউনলোড করুন:</p>
+    <a href="{esc(notice['source_url'])}" target="_blank" rel="noopener noreferrer nofollow" style="display:inline-block;background:{BRAND_PRIMARY};color:#ffffff;padding:12px 24px;border-radius:8px;font-weight:700;text-decoration:none;">👁️ মূল অফিশিয়াল বিজ্ঞপ্তি / পিডিএফ দেখুন ↗</a>
+  </div>"""
+
     html_body = f"""<script type="application/ld+json">{ld_json}</script>
 <div style="font-family:'Kohinoor Bangla','Hind Siliguri',sans-serif;line-height:1.9;color:{BRAND_TEXT};font-size:16.5px;">
   <p style="margin:0 0 14px 0;font-weight:500;">{esc(meta_desc)}</p>
@@ -904,9 +950,6 @@ def build_news_post_package(notice: dict) -> dict | None:
   <ul style="margin:0 0 16px 0;padding-left:22px;">{pts_html}</ul>
   <h2 style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;padding-bottom:8px;margin:24px 0 12px 0;font-size:21px;">যেভাবে অফিশিয়াল নোটিশ যাচাই করবেন</h2>
   <p style="margin:0 0 14px 0;">{esc(str(data.get('how_to_check', '')).strip())}</p>
-  <p style="margin:14px 0 20px 0;">
-    <a href="{esc(notice['source_url'])}" target="_blank" rel="noopener noreferrer nofollow" style="display:inline-block;background:{BRAND_PRIMARY};color:#ffffff;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none;">অফিশিয়াল নোটিশ / ওয়েবসাইট দেখুন ↗</a>
-  </p>
   <div style="background:#f8fafc;border:1.5px solid #d1fae5;border-radius:10px;padding:16px 18px;margin-top:22px;">
     <h3 style="margin:0 0 8px 0;color:{BRAND_DARK};font-size:18px;">প্রস্তুতি পরামর্শ ও ফ্রি টুলস</h3>
     <p style="margin:0 0 10px 0;">{esc(str(data.get('prep_tip', '')).strip())}</p>
@@ -915,6 +958,7 @@ def build_news_post_package(notice: dict) -> dict | None:
       <li><a href="/p/govt-job-age-calculator.html" style="color:{BRAND_PRIMARY};font-weight:700;text-decoration:none;">সরকারি চাকরির বয়স ক্যালকুলেটর</a></li>
     </ul>
   </div>
+{official_pdf_section}
 </div>"""
 
     return {
@@ -925,6 +969,7 @@ def build_news_post_package(notice: dict) -> dict | None:
         "meta_desc": meta_desc,
         "html_body": html_body,
         "thumb_url": thumb_url,
+        "pdf_url": pdf_url,
     }
 
 
