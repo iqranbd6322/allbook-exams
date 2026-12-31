@@ -1,0 +1,6 @@
+{
+  "active_bcs_number": 51,
+  "exam_date": "",
+  "auto_advance_after_exam": true,
+  "notes": "Update active_bcs_number (e.g., 51 -> 52) or set exam_date (YYYY-MM-DD). Once exam_date passes in Bangladesh time, AllBook.bd bots automatically switch to the next BCS cycle."
+}

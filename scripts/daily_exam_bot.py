@@ -19,6 +19,7 @@ import html as html_lib
 import json
 import os
 import random
+import re
 import shutil
 import subprocess
 import sys
@@ -1197,7 +1198,7 @@ def share_live_exam_to_whatsapp(exam_meta: dict, post_url: str):
         f"⏱ সময়: {min_bn} মিনিট | ➖ নেগেটিভ মার্ক: -{neg_bn}\n"
         f"🏆 ফলাফল: তাৎক্ষণিক রেজাল্ট, ব্যাখ্যা ও লাইভ মেরিট লিস্ট\n\n"
         f"🔗 এখনই পরীক্ষা দিন:\n{post_url}\n\n"
-        f"#LiveExam #BCS #PrimaryJob #AllBookBD"
+        f"#LiveExam #BCS #{exam_meta.get('bcs_num', 51)}thBCS #PrimaryJob #AllBookBD"
     )
 
     wa_id = os.environ.get("GREEN_API_ID", "").strip()
@@ -1252,6 +1253,30 @@ def share_live_exam_to_whatsapp(exam_meta: dict, post_url: str):
         print("[TELEGRAM] Skipping share (TELEGRAM_BOT_TOKEN not configured).")
 
 
+BCS_CYCLE_FILE = ROOT / "data" / "bcs_cycle.json"
+
+
+def get_active_bcs_cycle() -> tuple[int, str]:
+    """Read active BCS cycle from data/bcs_cycle.json and auto-advance once exam_date passes."""
+    bcs_num = 51
+    if BCS_CYCLE_FILE.exists():
+        try:
+            cfg = json.loads(BCS_CYCLE_FILE.read_text(encoding="utf-8"))
+            bcs_num = int(cfg.get("active_bcs_number", 51))
+            exam_date = str(cfg.get("exam_date", "")).strip()
+            auto_adv = bool(cfg.get("auto_advance_after_exam", True))
+            today_bd = datetime.now(BD_TZ).strftime("%Y-%m-%d")
+            if auto_adv and exam_date and re.match(r"^\d{4}-\d{2}-\d{2}$", exam_date) and today_bd > exam_date:
+                bcs_num += 1
+                cfg["active_bcs_number"] = bcs_num
+                cfg["exam_date"] = ""
+                BCS_CYCLE_FILE.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                print(f"[BCS CYCLE] Exam date {exam_date} passed -> auto-switched to {bcs_num}th BCS!")
+        except Exception as e:
+            print(f"[BCS CYCLE WARN] Could not parse bcs_cycle.json: {e}")
+    return bcs_num, f"{to_bn(bcs_num)}তম বিসিএস"
+
+
 def build_today_meta(day_override: str | None = None) -> dict:
     now_bd = datetime.now(BD_TZ)
     wd = DAY_NAME_TO_WEEKDAY[day_override.lower()] if day_override else now_bd.weekday()
@@ -1259,7 +1284,19 @@ def build_today_meta(day_override: str | None = None) -> dict:
     date_iso = now_bd.strftime("%Y-%m-%d")
     date_bn = format_bn_date(now_bd)
     slug = f"live-exam-{date_iso}-{sched['key']}"
-    full_title = f"{sched['title_prefix']} — {date_bn} | AllBook.bd"
+
+    bcs_num, active_bcs_bn = get_active_bcs_cycle()
+    title_prefix = sched["title_prefix"]
+    labels = list(sched["labels"])
+    if sched["key"] == "sat":
+        title_prefix = f"{active_bcs_bn} প্রিলিমিনারি স্পেশাল লাইভ এক্সাম"
+        if active_bcs_bn not in labels:
+            labels.append(active_bcs_bn)
+    elif sched["key"] == "fri":
+        if active_bcs_bn not in labels:
+            labels.append(active_bcs_bn)
+
+    full_title = f"{title_prefix} — {date_bn} | AllBook.bd"
 
     return {
         "slug": slug,
@@ -1268,13 +1305,15 @@ def build_today_meta(day_override: str | None = None) -> dict:
         "day_bn": sched["day_bn"],
         "key": sched["key"],
         "category": sched["category"],
-        "title_prefix": sched["title_prefix"],
+        "title_prefix": title_prefix,
         "short_tag": sched["short_tag"],
         "full_title": full_title,
         "count": sched["count"],
         "minutes": sched["minutes"],
         "neg_mark": sched["neg_mark"],
-        "labels": sched["labels"],
+        "labels": labels,
+        "bcs_num": bcs_num,
+        "active_bcs_bn": active_bcs_bn,
     }
 
 

@@ -90,13 +90,13 @@ jobs:
           fi
           python scripts/daily_exam_bot.py $ARGS
 
-      - name: Step 3 — Save updated exam history
+      - name: Step 3 — Save updated exam history & BCS cycle
         if: steps.launch_check.outputs.should_run == 'true'
         run: |
           git config user.name "AllBook Live Exam Bot"
           git config user.email "bot@allbook.bd"
-          if [ -n "$(git status --porcelain data/exam_history.json)" ]; then
-            git add data/exam_history.json
+          if [ -n "$(git status --porcelain data/exam_history.json data/bcs_cycle.json)" ]; then
+            git add data/exam_history.json data/bcs_cycle.json
             git commit -m "chore: update daily live exam history"
             git push
           fi

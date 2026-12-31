@@ -959,13 +959,40 @@ def get_blogger_service():
     raise RuntimeError("Missing Blogger credentials (GitHub Secrets or local token.json)!")
 
 
-def share_to_channels(title: str, post_url: str):
+BCS_CYCLE_FILE = ROOT / "data" / "bcs_cycle.json"
+_BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
+
+
+def get_active_bcs_cycle() -> tuple[int, str]:
+    """Read active BCS cycle from data/bcs_cycle.json and auto-advance once exam_date passes."""
+    from datetime import datetime
+
+    bcs_num = 51
+    if BCS_CYCLE_FILE.exists():
+        try:
+            cfg = json.loads(BCS_CYCLE_FILE.read_text(encoding="utf-8"))
+            bcs_num = int(cfg.get("active_bcs_number", 51))
+            exam_date = str(cfg.get("exam_date", "")).strip()
+            auto_adv = bool(cfg.get("auto_advance_after_exam", True))
+            today_bd = datetime.now(BD_TZ).strftime("%Y-%m-%d")
+            if auto_adv and exam_date and re.match(r"^\d{4}-\d{2}-\d{2}$", exam_date) and today_bd > exam_date:
+                bcs_num += 1
+                cfg["active_bcs_number"] = bcs_num
+                cfg["exam_date"] = ""
+                BCS_CYCLE_FILE.write_text(json.dumps(cfg, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                print(f"[BCS CYCLE] Exam date {exam_date} passed -> auto-switched to {bcs_num}th BCS!")
+        except Exception as e:
+            print(f"[BCS CYCLE WARN] Could not parse bcs_cycle.json: {e}")
+    return bcs_num, f"{str(bcs_num).translate(_BN_DIGITS)}তম বিসিএস"
+
+
+def share_to_channels(title: str, post_url: str, bcs_num: int = 51):
     """Optionally auto-share to WhatsApp Group (Green-API) and/or Telegram Channel."""
     msg = (
         f"📘 নতুন চাকরি প্রস্তুতি গাইড — AllBook.bd\n\n"
         f"📌 {title}\n\n"
         f"🔗 বিস্তারিত পড়ুন ও অনুশীলন করুন:\n{post_url}\n\n"
-        f"#BCS #PrimaryJob #BankJob #AllBookBD"
+        f"#BCS #{bcs_num}thBCS #PrimaryJob #BankJob #AllBookBD"
     )
 
     wa_id = os.environ.get("GREEN_API_ID", "").strip()
@@ -1038,6 +1065,11 @@ def main():
         if PENDING_FILE.exists():
             topic = json.loads(PENDING_FILE.read_text(encoding="utf-8"))
 
+        bcs_num, active_bcs_bn = get_active_bcs_cycle()
+        labels = list(topic.get("labels", ["Job Preparation"]))
+        if ("বিসিএস" in topic["title"] or any("bcs" in lb.lower() for lb in labels)) and active_bcs_bn not in labels:
+            labels.append(active_bcs_bn)
+
         thumb_url = f"{RAW_BASE}/thumbs/{topic['slug']}.webp"
         safe_title = topic["title"].replace('"', "'")
         img_html = (
@@ -1056,7 +1088,7 @@ def main():
             "kind": "blogger#post",
             "title": topic["title"],
             "content": full_html,
-            "labels": topic.get("labels", ["Job Preparation"]),
+            "labels": labels,
         }
         created = svc.posts().insert(blogId=BLOG_ID, body=post_body, isDraft=args.draft).execute()
         post_url = created.get("url", "(draft)")
@@ -1070,7 +1102,7 @@ def main():
             PENDING_FILE.unlink()
 
         if not args.draft and post_url.startswith("http"):
-            share_to_channels(topic["title"], post_url)
+            share_to_channels(topic["title"], post_url, bcs_num=bcs_num)
 
 
 if __name__ == "__main__":
