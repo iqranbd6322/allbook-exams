@@ -636,12 +636,37 @@ def render_fixed_article_html(topic: dict, content: dict) -> str:
         if p != meta_desc:
             parts.append(f'  <p style="margin:0 0 14px 0;">{esc(p)}</p>')
 
+    # BoiMate-style Auto Table of Contents (সূচিপত্র)
+    toc_items = []
+    for idx, sec in enumerate(content.get("sections", []), start=1):
+        h = str(sec.get("heading", "")).strip()
+        if h:
+            toc_items.append((f"ab-sec-{idx}", h))
+    if content.get("mcqs"):
+        toc_items.append(("ab-mcq", "বিগত সালের গুরুত্বপূর্ণ প্রশ্নোত্তর ও ব্যাখ্যা"))
+    if content.get("faqs"):
+        toc_items.append(("ab-faq", "সাধারণ জিজ্ঞাসা (FAQ)"))
+    toc_items.append(("ab-pdf", "ফ্রি রিভিশন নোট PDF সংগ্রহ করুন (Telegram)"))
+
+    if toc_items:
+        toc_links = "".join(
+            f'<li style="margin-bottom:6px;"><a href="#{aid}" style="color:{BRAND_DARK};text-decoration:none;font-weight:600;">{esc(label)}</a></li>'
+            for aid, label in toc_items
+        )
+        parts.append(
+            f'  <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-left:5px solid {BRAND_PRIMARY};'
+            f'border-radius:10px;padding:15px 18px;margin:18px 0 22px 0;">'
+            f'<div style="font-size:16.5px;font-weight:700;color:{BRAND_DARK};margin-bottom:8px;">📑 সূচিপত্র (এক ক্লিকে পড়ুন)</div>'
+            f'<ol style="margin:0;padding-left:20px;font-size:15px;">{toc_links}</ol>'
+            f"</div>"
+        )
+
     # Main Content Sections
     for idx, sec in enumerate(content.get("sections", []), start=1):
         heading = str(sec.get("heading", "")).strip()
         if heading:
             parts.append(
-                f'  <h2 style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;'
+                f'  <h2 id="ab-sec-{idx}" style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;'
                 f'padding-bottom:8px;margin:28px 0 14px 0;font-size:21px;font-weight:700;">'
                 f"{esc(heading)}</h2>"
             )
@@ -692,7 +717,7 @@ def render_fixed_article_html(topic: dict, content: dict) -> str:
     mcqs = content.get("mcqs", [])
     if mcqs:
         parts.append(
-            f'  <h2 style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;'
+            f'  <h2 id="ab-mcq" style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;'
             f'padding-bottom:8px;margin:28px 0 16px 0;font-size:21px;font-weight:700;">'
             f"বিগত সালের গুরুত্বপূর্ণ প্রশ্নোত্তর ও ব্যাখ্যা</h2>"
         )
@@ -717,7 +742,7 @@ def render_fixed_article_html(topic: dict, content: dict) -> str:
     faqs = content.get("faqs", [])
     if faqs:
         parts.append(
-            f'  <h2 style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;'
+            f'  <h2 id="ab-faq" style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;'
             f'padding-bottom:8px;margin:28px 0 16px 0;font-size:21px;font-weight:700;">'
             f"সাধারণ জিজ্ঞাসা (FAQ)</h2>"
         )
@@ -1154,7 +1179,7 @@ def build_telegram_pdf_cta_html(title: str, pdf_deep_link: str) -> str:
     safe_link = html_lib.escape(pdf_deep_link or "https://t.me/allbook_bd", quote=True)
     safe_title = html_lib.escape(title)
     return (
-        '\n<div style="margin:26px 0 12px 0;padding:20px 22px;border-radius:14px;'
+        '\n<div id="ab-pdf" style="margin:26px 0 12px 0;padding:20px 22px;border-radius:14px;'
         'background:linear-gradient(135deg,#f0fdf4 0%,#e0f2fe 100%);'
         'border:1.5px solid #097969;text-align:center;">'
         '<div style="font-size:18px;font-weight:700;color:#064e3b;margin-bottom:8px;">'

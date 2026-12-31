@@ -41,6 +41,7 @@ import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
+import uuid
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -939,16 +940,48 @@ def build_news_post_package(notice: dict) -> dict | None:
     <img src="{esc(thumb_url)}" alt="{esc(post_title)}" title="{esc(post_title)}" width="1344" height="756" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,0.12);" />
   </div>
   <span><!--more--></span>
-  <div style="background:{BRAND_SOFT_BG};border-left:5px solid {BRAND_PRIMARY};border-radius:8px;padding:14px 18px;margin:16px 0 22px 0;">
-    <div><strong>প্রতিষ্ঠান:</strong> {esc(notice['org_bn'])}</div>
-    <div><strong>বিজ্ঞপ্তির ধরন:</strong> {esc(notice['notice_type'])}</div>
-    <div><strong>অফিশিয়াল শিরোনাম:</strong> {esc(notice['title'])}</div>
+  <div style="background:#f8fafc;border:1.5px solid #cbd5e1;border-left:5px solid {BRAND_PRIMARY};border-radius:10px;padding:15px 18px;margin:16px 0 22px 0;">
+    <div style="font-size:16.5px;font-weight:700;color:{BRAND_DARK};margin-bottom:8px;">📑 সূচিপত্র (এক ক্লিকে দেখুন)</div>
+    <ol style="margin:0;padding-left:20px;font-size:15px;">
+      <li style="margin-bottom:5px;"><a href="#job-info" style="color:{BRAND_DARK};text-decoration:none;font-weight:600;">এক নজরে নিয়োগ/নোটিশ তথ্য (ইনফো টেবিল)</a></li>
+      <li style="margin-bottom:5px;"><a href="#job-details" style="color:{BRAND_DARK};text-decoration:none;font-weight:600;">বিস্তারিত সংবাদ ও গুরুত্বপূর্ণ পয়েন্ট</a></li>
+      <li style="margin-bottom:5px;"><a href="#job-check" style="color:{BRAND_DARK};text-decoration:none;font-weight:600;">যেভাবে অফিশিয়াল নোটিশ যাচাই করবেন</a></li>
+      <li style="margin-bottom:5px;"><a href="#job-pdf-guide" style="color:{BRAND_DARK};text-decoration:none;font-weight:600;">AllBook.bd ফ্রি সার্কুলার গাইড PDF (Telegram)</a></li>
+      <li><a href="#job-official-pdf" style="color:{BRAND_DARK};text-decoration:none;font-weight:600;">মূল অফিশিয়াল বিজ্ঞপ্তি / আবেদন লিংক</a></li>
+    </ol>
   </div>
-  <h2 style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;padding-bottom:8px;margin:24px 0 12px 0;font-size:21px;">বিস্তারিত সংবাদ</h2>
+  <h2 id="job-info" style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;padding-bottom:8px;margin:22px 0 12px 0;font-size:21px;">এক নজরে নিয়োগ/নোটিশ তথ্য</h2>
+  <div style="overflow-x:auto;margin:0 0 22px 0;border:1.5px solid #d1fae5;border-radius:10px;">
+    <table style="width:100%;border-collapse:collapse;font-size:15.5px;">
+      <tbody>
+        <tr style="background:{BRAND_SOFT_BG};">
+          <th style="text-align:left;padding:10px 14px;border-bottom:1px solid #d1fae5;width:34%;color:{BRAND_DARK};">প্রতিষ্ঠানের নাম</th>
+          <td style="padding:10px 14px;border-bottom:1px solid #d1fae5;font-weight:600;">{esc(notice['org_bn'])}</td>
+        </tr>
+        <tr>
+          <th style="text-align:left;padding:10px 14px;border-bottom:1px solid #d1fae5;color:{BRAND_DARK};">বিজ্ঞপ্তির ধরন</th>
+          <td style="padding:10px 14px;border-bottom:1px solid #d1fae5;color:{BRAND_PRIMARY};font-weight:700;">{esc(notice['notice_type'])}</td>
+        </tr>
+        <tr style="background:{BRAND_SOFT_BG};">
+          <th style="text-align:left;padding:10px 14px;border-bottom:1px solid #d1fae5;color:{BRAND_DARK};">সেক্টর</th>
+          <td style="padding:10px 14px;border-bottom:1px solid #d1fae5;">{esc(notice.get('sector', 'Govt Job'))}</td>
+        </tr>
+        <tr>
+          <th style="text-align:left;padding:10px 14px;border-bottom:1px solid #d1fae5;color:{BRAND_DARK};">অফিশিয়াল শিরোনাম</th>
+          <td style="padding:10px 14px;border-bottom:1px solid #d1fae5;">{esc(notice['title'])}</td>
+        </tr>
+        <tr style="background:{BRAND_SOFT_BG};">
+          <th style="text-align:left;padding:10px 14px;color:{BRAND_DARK};">অফিশিয়াল ওয়েবসাইট</th>
+          <td style="padding:10px 14px;"><a href="{esc(notice['source_url'])}" target="_blank" rel="noopener noreferrer nofollow" style="color:#0284c7;font-weight:700;word-break:break-all;">{esc(notice['source_url'])}</a></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <h2 id="job-details" style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;padding-bottom:8px;margin:24px 0 12px 0;font-size:21px;">বিস্তারিত সংবাদ</h2>
   <p style="margin:0 0 14px 0;">{esc(str(data.get('summary', '')).strip())}</p>
   <h2 style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;padding-bottom:8px;margin:24px 0 12px 0;font-size:21px;">একনজরে গুরুত্বপূর্ণ তথ্য</h2>
   <ul style="margin:0 0 16px 0;padding-left:22px;">{pts_html}</ul>
-  <h2 style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;padding-bottom:8px;margin:24px 0 12px 0;font-size:21px;">যেভাবে অফিশিয়াল নোটিশ যাচাই করবেন</h2>
+  <h2 id="job-check" style="color:{BRAND_PRIMARY};border-bottom:2px solid #d1fae5;padding-bottom:8px;margin:24px 0 12px 0;font-size:21px;">যেভাবে অফিশিয়াল নোটিশ যাচাই করবেন</h2>
   <p style="margin:0 0 14px 0;">{esc(str(data.get('how_to_check', '')).strip())}</p>
   <div style="background:#f8fafc;border:1.5px solid #d1fae5;border-radius:10px;padding:16px 18px;margin-top:22px;">
     <h3 style="margin:0 0 8px 0;color:{BRAND_DARK};font-size:18px;">প্রস্তুতি পরামর্শ ও ফ্রি টুলস</h3>
@@ -958,7 +991,10 @@ def build_news_post_package(notice: dict) -> dict | None:
       <li><a href="/p/govt-job-age-calculator.html" style="color:{BRAND_PRIMARY};font-weight:700;text-decoration:none;">সরকারি চাকরির বয়স ক্যালকুলেটর</a></li>
     </ul>
   </div>
+  <!--TG_PDF_CTA_PLACEHOLDER-->
+  <div id="job-official-pdf">
 {official_pdf_section}
+  </div>
 </div>"""
 
     return {
@@ -1019,27 +1055,205 @@ def send_onesignal_push(title: str, message: str, url: str):
         print(f"  [ONESIGNAL WARN] {e}")
 
 
-def send_telegram_and_whatsapp(title: str, notice: dict, post_url: str):
+def generate_circular_guide_pdf(pkg: dict, out_dir: Path) -> Path | None:
+    """Generate a Zero-Hallucination AllBook.bd branded Circular Summary Guide PDF via Headless Chrome."""
+    browser = find_browser_executable()
+    if not browser:
+        print("  [JOB PDF WARN] Headless browser not found; skipping PDF guide.")
+        return None
+
+    notice = pkg["notice"]
+    esc = html_lib.escape
+    clean_body = re.sub(r"<script[^>]*>.*?</script>", "", pkg["html_body"], flags=re.S | re.I)
+    clean_body = re.sub(r"<iframe[^>]*>.*?</iframe>", "", clean_body, flags=re.S | re.I)
+    clean_body = clean_body.replace("<span><!--more--></span>", "").replace("<!--TG_PDF_CTA_PLACEHOLDER-->", "")
+
+    pdf_html = f"""<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  @page {{ size: A4; margin: 14mm 14mm 16mm 14mm; }}
+  body {{ font-family: 'Hind Siliguri', 'Nirmala UI', sans-serif; color: #1f2937; font-size: 13.5px; line-height: 1.7; margin: 0; }}
+  .cover {{ background: linear-gradient(135deg, #064e3b, #097969); color: #fff; padding: 18px 22px; border-radius: 12px; margin-bottom: 18px; border-bottom: 4px solid #f59e0b; }}
+  .badge {{ display: inline-block; background: rgba(245,158,11,0.2); border: 1px solid #f59e0b; color: #fde68a; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; }}
+  .cover h1 {{ margin: 0 0 8px 0; font-size: 19px; line-height: 1.35; color: #fff; }}
+  .meta {{ font-size: 12px; color: #d1fae5; }}
+  img {{ max-width: 100%; height: auto; border-radius: 10px; }}
+  table {{ width: 100%; border-collapse: collapse; page-break-inside: avoid; }}
+  .footer {{ margin-top: 22px; padding: 12px 16px; background: #f0fdf4; border: 1.5px solid #097969; border-radius: 10px; text-align: center; font-size: 12.5px; color: #064e3b; }}
+</style>
+</head>
+<body>
+  <div class="cover">
+    <div class="badge">AllBook.bd অফিসিয়াল {esc(notice['notice_type'])} গাইড PDF</div>
+    <h1>{esc(pkg['post_title'])}</h1>
+    <div class="meta">🌐 www.allbook.bd &nbsp;|&nbsp; 📲 t.me/allbook_bd &nbsp;|&nbsp; ✓ অফিশিয়াল সোর্স: {esc(notice['source_url'])}</div>
+  </div>
+  {clean_body}
+  <div class="footer">
+    <strong>© AllBook.bd — বাংলাদেশের চাকরিপ্রত্যাশীদের নির্ভরযোগ্য প্ল্যাটফর্ম</strong><br>
+    প্রতিদিন দুপুর ২টায় ফ্রি লাইভ MCQ এক্সাম ও সরকারি চাকরির আপডেট পেতে জয়েন করুন: <strong>https://t.me/allbook_bd</strong>
+  </div>
+</body>
+</html>"""
+
+    html_file = out_dir / f"{pkg['slug']}.html"
+    pdf_file = out_dir / f"{pkg['slug']}-AllBook-bd.pdf"
+    html_file.write_text(pdf_html, encoding="utf-8")
+
+    cmd = [
+        browser,
+        "--headless=new",
+        "--disable-gpu",
+        "--no-sandbox",
+        "--no-pdf-header-footer",
+        "--virtual-time-budget=6000",
+        f"--print-to-pdf={pdf_file}",
+        html_file.resolve().as_uri(),
+    ]
+    try:
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
+        if pdf_file.exists() and pdf_file.stat().st_size > 2048:
+            print(f"  [JOB PDF] Generated {pdf_file.name} ({pdf_file.stat().st_size // 1024} KB)")
+            return pdf_file
+    except Exception as e:
+        print(f"  [JOB PDF WARN] Could not generate PDF: {e}")
+    return None
+
+
+def upload_job_pdf_to_telegram(pdf_path: Path, pkg: dict) -> tuple[int | None, str | None]:
+    """Upload AllBook.bd Circular Guide PDF to @allbook_bd and return (message_id, direct_deep_link)."""
+    tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or "@allbook_bd"
+    if not (tg_token and tg_chat and pdf_path and pdf_path.exists()):
+        return None, None
+
+    n = pkg["notice"]
+    caption = (
+        f"🔔 নতুন {n['notice_type']} ও ফ্রি গাইড PDF — {n['org_bn']}\n\n"
+        f"📌 {pkg['post_title']}\n\n"
+        f"🌐 বিস্তারিত ও অফিশিয়াল লিংক: https://www.allbook.bd\n"
+        f"✅ সাথেই থাকুন — @allbook_bd"
+    )[:1020]
+
+    boundary = f"----AllBookJobPDF{uuid.uuid4().hex}"
+    parts: list[bytes] = []
+    for name, val in [("chat_id", tg_chat), ("caption", caption)]:
+        parts.append(
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+            f"{val}\r\n".encode("utf-8")
+        )
+    parts.append(
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="document"; filename="{pdf_path.name}"\r\n'
+        f"Content-Type: application/pdf\r\n\r\n".encode("utf-8")
+        + pdf_path.read_bytes()
+        + b"\r\n"
+    )
+    parts.append(f"--{boundary}--\r\n".encode("utf-8"))
+
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{tg_token}/sendDocument",
+        data=b"".join(parts),
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            res = json.loads(resp.read().decode("utf-8", errors="replace"))
+        msg_id = res.get("result", {}).get("message_id")
+        if msg_id and tg_chat.startswith("@"):
+            deep_link = f"https://t.me/{tg_chat.lstrip('@')}/{msg_id}"
+            print(f"  [TELEGRAM PDF] Uploaded job guide -> {deep_link}")
+            return int(msg_id), deep_link
+        return msg_id, "https://t.me/allbook_bd"
+    except Exception as e:
+        print(f"  [TELEGRAM PDF WARN] Could not upload job PDF: {e}")
+        return None, None
+
+
+def update_job_pdf_caption(message_id: int, title: str, notice: dict, post_url: str):
+    """Update uploaded Telegram job PDF caption with the exact published AllBook.bd article URL."""
+    tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or "@allbook_bd"
+    if not (tg_token and tg_chat and message_id):
+        return
+
+    caption = (
+        f"🔔 নতুন {notice['notice_type']} ও ফ্রি গাইড PDF — {notice['org_bn']}\n\n"
+        f"📌 {title}\n\n"
+        f"👉 বিস্তারিত ও অফিশিয়াল লিংক:\n{post_url}\n\n"
+        f"📥 উপরের ফাইলটি থেকে সরাসরি ফ্রি সার্কুলার গাইড PDF ডাউনলোড করুন — AllBook.bd"
+    )[:1020]
+    try:
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{tg_token}/editMessageCaption",
+            data=json.dumps({"chat_id": tg_chat, "message_id": message_id, "caption": caption}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        urllib.request.urlopen(req, timeout=20).read()
+        print(f"  [TELEGRAM PDF] Updated job caption with live URL (msg #{message_id})")
+    except Exception as e:
+        print(f"  [TELEGRAM PDF WARN] Could not update caption: {e}")
+
+
+def build_job_telegram_pdf_cta(title: str, pdf_deep_link: str) -> str:
+    """AdSense-safe Telegram direct PDF deep-link CTA box for job posts."""
+    safe_link = html_lib.escape(pdf_deep_link or "https://t.me/allbook_bd", quote=True)
+    safe_title = html_lib.escape(title)
+    return (
+        f'  <div id="job-pdf-guide" style="margin:24px 0 6px 0;padding:20px 22px;border-radius:14px;'
+        f'background:linear-gradient(135deg,#f0fdf4 0%,#e0f2fe 100%);'
+        f'border:1.5px solid {BRAND_PRIMARY};text-align:center;">'
+        f'<div style="font-size:18px;font-weight:700;color:{BRAND_DARK};margin-bottom:8px;">'
+        f'📥 AllBook.bd ফ্রি সার্কুলার গাইড PDF সংগ্রহ করুন (Telegram)</div>'
+        f'<p style="margin:0 0 14px 0;font-size:14.5px;color:#334155;line-height:1.65;">'
+        f'<strong>{safe_title}</strong> — এর যাচাইকৃত মূল তথ্য ও আবেদন গাইড PDF আকারে আমাদের অফিসিয়াল টেলিগ্রাম চ্যানেলে দেওয়া আছে। '
+        f'নিচের বাটনে ক্লিক করলেই সরাসরি এই নির্দিষ্ট PDF ফাইলটি আপনার সামনে ওপেন হবে।</p>'
+        f'<a href="{safe_link}" target="_blank" rel="noopener" '
+        f'style="display:inline-block;padding:12px 24px;border-radius:10px;'
+        f'background:linear-gradient(90deg,#0284c7,{BRAND_PRIMARY});color:#ffffff;'
+        f'font-weight:700;font-size:15px;text-decoration:none;'
+        f'box-shadow:0 4px 12px rgba(9,121,105,0.25);">'
+        f'📲 টেলিগ্রাম থেকে সরাসরি PDF নিন</a>'
+        f'</div>'
+    )
+
+
+def send_telegram_and_whatsapp(
+    title: str,
+    notice: dict,
+    post_url: str,
+    pdf_deep_link: str | None = None,
+    skip_telegram_text: bool = False,
+):
+    pdf_line = f"\n📥 ফ্রি সার্কুলার গাইড PDF (Telegram):\n{pdf_deep_link}\n" if pdf_deep_link else ""
     msg = (
         f"🔔 নতুন {notice['notice_type']} — {notice['org_bn']}\n\n"
         f"📌 {title}\n\n"
-        f"👉 বিস্তারিত ও অফিশিয়াল লিংক:\n{post_url}\n\n"
+        f"👉 বিস্তারিত ও অফিশিয়াল লিংক:\n{post_url}\n"
+        f"{pdf_line}\n"
         f"✅ প্রতিদিন ফ্রি লাইভ এক্সাম ও চাকরির আপডেট পেতে সাথেই থাকুন — AllBook.bd"
     )
-    tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-    tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or "@allbook_bd"
-    if tg_token and tg_chat:
-        try:
-            req = urllib.request.Request(
-                f"https://api.telegram.org/bot{tg_token}/sendMessage",
-                data=json.dumps({"chat_id": tg_chat, "text": msg}).encode("utf-8"),
-                headers={"Content-Type": "application/json"},
-                method="POST",
-            )
-            urllib.request.urlopen(req, timeout=15).read()
-            print(f"  [TELEGRAM] Alert sent to {tg_chat}")
-        except Exception as e:
-            print(f"  [TELEGRAM WARN] {e}")
+    if not skip_telegram_text:
+        tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+        tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or "@allbook_bd"
+        if tg_token and tg_chat:
+            try:
+                req = urllib.request.Request(
+                    f"https://api.telegram.org/bot{tg_token}/sendMessage",
+                    data=json.dumps({"chat_id": tg_chat, "text": msg}).encode("utf-8"),
+                    headers={"Content-Type": "application/json"},
+                    method="POST",
+                )
+                urllib.request.urlopen(req, timeout=15).read()
+                print(f"  [TELEGRAM] Alert sent to {tg_chat}")
+            except Exception as e:
+                print(f"  [TELEGRAM WARN] {e}")
 
     wa_id = os.environ.get("GREEN_API_ID", "").strip()
     wa_token = os.environ.get("GREEN_API_TOKEN", "").strip()
@@ -1249,11 +1463,27 @@ def main():
         for pkg in pending:
             n = pkg["notice"]
             try:
+                tg_pdf_msg_id = None
+                tg_pdf_link = "https://t.me/allbook_bd"
+                if not args.draft:
+                    with tempfile.TemporaryDirectory() as tmpdir:
+                        pdf_path = generate_circular_guide_pdf(pkg, Path(tmpdir))
+                        if pdf_path:
+                            msg_id, deep_link = upload_job_pdf_to_telegram(pdf_path, pkg)
+                            if msg_id and deep_link:
+                                tg_pdf_msg_id = msg_id
+                                tg_pdf_link = deep_link
+
+                cta_html = build_job_telegram_pdf_cta(pkg["post_title"], tg_pdf_link)
+                final_html = pkg["html_body"].replace("<!--TG_PDF_CTA_PLACEHOLDER-->", cta_html)
+                if "<!--TG_PDF_CTA_PLACEHOLDER-->" not in pkg["html_body"]:
+                    final_html = pkg["html_body"] + "\n" + cta_html
+
                 labels = list(dict.fromkeys(n["labels"] + [n["notice_type"]]))
                 body = {
                     "kind": "blogger#post",
                     "title": pkg["post_title"],
-                    "content": pkg["html_body"],
+                    "content": final_html,
                     "labels": labels,
                 }
                 res = blogger.posts().insert(blogId=BLOG_ID, body=body, isDraft=args.draft).execute()
@@ -1261,12 +1491,20 @@ def main():
                 print(f"[PUBLISHED {'DRAFT' if args.draft else 'LIVE'}] {pkg['post_title']} -> {post_url}")
 
                 if not args.draft:
+                    if tg_pdf_msg_id:
+                        update_job_pdf_caption(tg_pdf_msg_id, pkg["post_title"], n, post_url)
                     send_onesignal_push(
                         title=f"🔔 {n['notice_type']} — {n['org_bn']}",
                         message=pkg["post_title"],
                         url=post_url,
                     )
-                    send_telegram_and_whatsapp(pkg["post_title"], n, post_url)
+                    send_telegram_and_whatsapp(
+                        pkg["post_title"],
+                        n,
+                        post_url,
+                        pdf_deep_link=tg_pdf_link if tg_pdf_msg_id else None,
+                        skip_telegram_text=bool(tg_pdf_msg_id),
+                    )
 
                 seen_data["published"].append(
                     {
