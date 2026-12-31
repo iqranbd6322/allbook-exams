@@ -33,7 +33,36 @@
     "railway-8cc6254544bb",
     "railway-d1fea4f4bc85",
     "railway-28e53642a7b5",
-    "dghs-4d00b0d9caf9"
+    "dghs-4d00b0d9caf9",
+    "bpsc-9311b331efe7",
+    "bpsc-f539da119b58",
+    "nbr-57ddef689838",
+    "nbr-cb98b29e5b41",
+    "nbr-fcea78ed818f",
+    "nbr-26b3f53e2af5",
+    "nbr-b53d8ead4084",
+    "nbr-6cf983638003",
+    "nbr-f6f9c3fc0332",
+    "nbr-b71ea94415bd"
   ],
-  "published": []
+  "published": [
+    {
+      "id": "bpsc-f539da119b58",
+      "title": "BPSC থেকে সিনিয়র স্কেল পরীক্ষার গুরুত্বপূর্ণ নোটিশ – ৩১ ডিসেম্বর ২০২৬ প্রকাশিত",
+      "url": "https://www.allbook.bd/2026/12/bpsc.html",
+      "at": "2026-12-31T21:00:20.874033+06:00"
+    },
+    {
+      "id": "nbr-57ddef689838",
+      "title": "জাতীয় রাজস্ব বোর্ড (NBR) অফিসার তালিকা প্রকাশ – 31 ডিসেম্বর 2026 | AllBook.bd",
+      "url": "https://www.allbook.bd/2026/12/nbr-31-2026-allbookbd.html",
+      "at": "2026-12-31T21:00:25.525131+06:00"
+    },
+    {
+      "id": "nbr-fcea78ed818f",
+      "title": "কাস্টম হাউস, চট্টগ্রাম পুনঃনিলাম বিজ্ঞপ্তি – জাতীয় রাজস্ব বোর্ড (NBR)",
+      "url": "https://www.allbook.bd/2026/12/nbr.html",
+      "at": "2026-12-31T21:00:31.156991+06:00"
+    }
+  ]
 }
