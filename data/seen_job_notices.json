@@ -43,7 +43,15 @@
     "nbr-b53d8ead4084",
     "nbr-6cf983638003",
     "nbr-f6f9c3fc0332",
-    "nbr-b71ea94415bd"
+    "nbr-b71ea94415bd",
+    "bdjobnews_tg-d2f3e0d986bd",
+    "bdjobnews_tg-ad859f807574",
+    "bdjobnews_tg-6fe617ff1918",
+    "bdjobnews_tg-9c5f36975b20",
+    "bdjobnews_tg-56af42d24d69",
+    "bdjobnews_tg-75ab9c342c2e",
+    "bdjobnews_tg-6d37e1b1a81f",
+    "bdjobnews_tg-5dbb3f05f06a"
   ],
   "published": [
     {
@@ -63,6 +71,27 @@
       "title": "কাস্টম হাউস, চট্টগ্রাম পুনঃনিলাম বিজ্ঞপ্তি – জাতীয় রাজস্ব বোর্ড (NBR)",
       "url": "https://www.allbook.bd/2026/12/nbr.html",
       "at": "2026-12-31T21:00:31.156991+06:00"
+    },
+    {
+      "id": "bdjobnews_tg-d2f3e0d986bd",
+      "title": "বিইউপি ২০২৭ নতুন নিয়োগ বিজ্ঞপ্তি – ৫৫টি পদ, আবেদন শুরু ৪ জানুয়ারি",
+      "url": "https://www.allbook.bd/2027/01/blog-post.html",
+      "thumb": "https://raw.githubusercontent.com/iqranbd6322/allbook-exams/main/thumbs/job-bdjobnews_tg-d2f3e0d986bd.webp",
+      "at": "2027-01-01T00:56:01.613235+06:00"
+    },
+    {
+      "id": "bdjobnews_tg-ad859f807574",
+      "title": "বাংলাদেশ পর্যটন কর্পোরেশন ২০২৭ নতুন নিয়োগ বিজ্ঞপ্তি – ১৩টি পদ, আবেদন ৩১ ডিসেম্বর",
+      "url": "https://www.allbook.bd/2027/01/blog-post_01.html",
+      "thumb": "https://raw.githubusercontent.com/iqranbd6322/allbook-exams/main/thumbs/job-bdjobnews_tg-ad859f807574.webp",
+      "at": "2027-01-01T00:56:09.229931+06:00"
+    },
+    {
+      "id": "bdjobnews_tg-6fe617ff1918",
+      "title": "সিভিল সার্জনের কার্যালয়, মানিকগঞ্জে ৮৮টি পদে নিয়োগ – আবেদন শুরু ৩০ ডিসেম্বর ২০২৬",
+      "url": "https://www.allbook.bd/2027/01/blog-post_975.html",
+      "thumb": "https://raw.githubusercontent.com/iqranbd6322/allbook-exams/main/thumbs/job-bdjobnews_tg-6fe617ff1918.webp",
+      "at": "2027-01-01T00:56:16.626731+06:00"
     }
   ]
 }
