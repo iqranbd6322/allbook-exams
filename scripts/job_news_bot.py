@@ -911,25 +911,11 @@ def build_news_post_package(notice: dict) -> dict | None:
         if str(p).strip()
     )
 
-    if pdf_url:
-        gview_url = f"https://docs.google.com/gview?embedded=true&url={urllib.parse.quote(pdf_url, safe='')}"
-        official_pdf_section = f"""  <div style="background:#f0fdf4;border:2px solid {BRAND_PRIMARY};border-radius:12px;padding:18px 20px;margin-top:26px;">
-    <h2 style="margin:0 0 8px 0;color:{BRAND_DARK};font-size:20px;">📄 মূল অফিশিয়াল বিজ্ঞপ্তি (PDF) — ১ ক্লিকে দেখুন ও ডাউনলোড করুন</h2>
-    <p style="margin:0 0 14px 0;font-size:15px;color:#374151;">১০০% নির্ভুল তথ্য নিশ্চিত করতে সরাসরি <strong>{esc(notice['org_bn'])}</strong>-এর অফিশিয়াল ওয়েবসাইটের মূল পিডিএফ কপি নিচে যুক্ত করা হলো:</p>
-    <div style="display:flex;flex-wrap:wrap;gap:12px;margin-bottom:16px;">
-      <a href="{esc(pdf_url)}" target="_blank" rel="noopener noreferrer nofollow" style="display:inline-block;background:{BRAND_PRIMARY};color:#ffffff;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none;">👁️ মূল পিডিএফ দেখুন (View Official PDF)</a>
-      <a href="{esc(pdf_url)}" download="" target="_blank" rel="noopener noreferrer nofollow" style="display:inline-block;background:#d97706;color:#ffffff;padding:12px 22px;border-radius:8px;font-weight:700;text-decoration:none;">📥 পিডিএফ ডাউনলোড করুন (Download PDF)</a>
-    </div>
-    <div style="border:1px solid #cbd5e1;border-radius:10px;overflow:hidden;background:#ffffff;">
-      <iframe src="{esc(gview_url)}" style="width:100%;height:560px;border:0;" loading="lazy" title="Official Notice PDF"></iframe>
-    </div>
-    <p style="margin:10px 0 0 0;font-size:13.5px;color:#4b5563;">অফিশিয়াল সোর্স: <a href="{esc(notice['source_url'])}" target="_blank" rel="noopener noreferrer nofollow" style="color:{BRAND_PRIMARY};font-weight:600;">{esc(notice['source_url'])}</a></p>
-  </div>"""
-    else:
-        official_pdf_section = f"""  <div style="background:#f0fdf4;border:2px solid {BRAND_PRIMARY};border-radius:12px;padding:18px 20px;margin-top:26px;">
-    <h2 style="margin:0 0 8px 0;color:{BRAND_DARK};font-size:20px;">📄 মূল অফিশিয়াল বিজ্ঞপ্তি (Official Notice)</h2>
-    <p style="margin:0 0 14px 0;font-size:15px;color:#374151;">১০০% নির্ভুল তথ্য যাচাই করতে নিচের বাটনে ক্লিক করে সরাসরি <strong>{esc(notice['org_bn'])}</strong>-এর মূল বিজ্ঞপ্তিটি দেখুন ও ডাউনলোড করুন:</p>
-    <a href="{esc(notice['source_url'])}" target="_blank" rel="noopener noreferrer nofollow" style="display:inline-block;background:{BRAND_PRIMARY};color:#ffffff;padding:12px 24px;border-radius:8px;font-weight:700;text-decoration:none;">👁️ মূল অফিশিয়াল বিজ্ঞপ্তি / পিডিএফ দেখুন ↗</a>
+    target_official_url = pdf_url or notice["source_url"]
+    official_pdf_section = f"""  <div style="background:#f0fdf4;border:1.5px solid {BRAND_PRIMARY};border-radius:12px;padding:18px 20px;margin-top:24px;text-align:center;">
+    <h2 style="margin:0 0 8px 0;color:{BRAND_DARK};font-size:19px;">📄 মূল অফিশিয়াল বিজ্ঞপ্তি (PDF)</h2>
+    <p style="margin:0 0 14px 0;font-size:15px;color:#374151;">সরাসরি <strong>{esc(notice['org_bn'])}</strong>-এর মূল বিজ্ঞপ্তিটি প্রিভিউ দেখতে এবং ডাউনলোড করতে নিচের বাটনে ক্লিক করুন:</p>
+    <a href="{esc(target_official_url)}" target="_blank" rel="noopener noreferrer nofollow" style="display:inline-block;background:linear-gradient(90deg,{BRAND_DARK},{BRAND_PRIMARY});color:#ffffff;padding:12px 26px;border-radius:10px;font-weight:700;font-size:15.5px;text-decoration:none;box-shadow:0 4px 12px rgba(9,121,105,0.22);">📄 অফিশিয়াল বিজ্ঞপ্তি / পিডিএফ দেখুন ও ডাউনলোড করুন ↗</a>
   </div>"""
 
     html_body = f"""<script type="application/ld+json">{ld_json}</script>
