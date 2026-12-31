@@ -25,6 +25,7 @@ import sys
 import tempfile
 import urllib.error
 import urllib.request
+import uuid
 from datetime import timedelta, timezone
 from pathlib import Path
 
@@ -959,12 +960,232 @@ def get_blogger_service():
     raise RuntimeError("Missing Blogger credentials (GitHub Secrets or local token.json)!")
 
 
-def share_to_channels(title: str, post_url: str):
-    """Optionally auto-share to WhatsApp Group (Green-API) and/or Telegram Channel."""
+def generate_study_note_pdf(topic: dict, body_html: str, out_dir: Path) -> Path | None:
+    """Generate a clean, AdSense-safe AllBook.bd branded Revision Note PDF via Headless Chrome."""
+    browser = find_browser_executable()
+    if not browser:
+        print("[PDF WARN] Headless browser not found; skipping study note PDF generation.")
+        return None
+
+    clean_body = body_html.replace("<span><!--more--></span>", "").replace("<!--more-->", "")
+    safe_title = html_lib.escape(topic["title"])
+    pdf_html = f"""<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  @page {{ size: A4; margin: 14mm 14mm 16mm 14mm; }}
+  body {{
+    font-family: 'Hind Siliguri', 'Nirmala UI', sans-serif;
+    color: #1f2937;
+    font-size: 13.5px;
+    line-height: 1.7;
+    margin: 0;
+  }}
+  .pdf-cover {{
+    background: linear-gradient(135deg, #064e3b, #097969);
+    color: #ffffff;
+    padding: 18px 22px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    border-bottom: 4px solid #f59e0b;
+  }}
+  .pdf-badge {{
+    display: inline-block;
+    background: rgba(245, 158, 11, 0.2);
+    border: 1px solid #f59e0b;
+    color: #fde68a;
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    margin-bottom: 8px;
+  }}
+  .pdf-cover h1 {{
+    margin: 0 0 8px 0;
+    font-size: 20px;
+    line-height: 1.35;
+    color: #ffffff;
+  }}
+  .pdf-meta {{
+    font-size: 12px;
+    color: #d1fae5;
+  }}
+  table {{ width: 100%; border-collapse: collapse; page-break-inside: avoid; }}
+  th, td {{ border: 1px solid #cbd5e1; padding: 7px 10px; font-size: 12.5px; }}
+  th {{ background: #097969; color: #ffffff; }}
+  h2, h3 {{ page-break-after: avoid; }}
+  .pdf-footer {{
+    margin-top: 24px;
+    padding: 12px 16px;
+    background: #f0fdf4;
+    border: 1.5px solid #097969;
+    border-radius: 10px;
+    text-align: center;
+    font-size: 12.5px;
+    color: #064e3b;
+  }}
+</style>
+</head>
+<body>
+  <div class="pdf-cover">
+    <div class="pdf-badge">AllBook.bd অফিসিয়াল ফ্রি রিভিশন নোট PDF</div>
+    <h1>{safe_title}</h1>
+    <div class="pdf-meta">🌐 ওয়েবসাইট: www.allbook.bd &nbsp;|&nbsp; 📲 টেলিগ্রাম: t.me/allbook_bd &nbsp;|&nbsp; 📝 প্রতিদিন দুপুর ২টায় ফ্রি লাইভ MCQ এক্সাম</div>
+  </div>
+  {clean_body}
+  <div class="pdf-footer">
+    <strong>© AllBook.bd — বাংলাদেশের চাকরিপ্রত্যাশীদের নির্ভরযোগ্য ডিজিটাল শিক্ষা প্ল্যাটফর্ম</strong><br>
+    নিয়মিত ফ্রি লাইভ MCQ এক্সাম, সরকারি চাকরির সার্কুলার ও স্টাডি নোট PDF পেতে জয়েন করুন: <strong>https://t.me/allbook_bd</strong>
+  </div>
+</body>
+</html>"""
+
+    html_file = out_dir / f"{topic['slug']}-note.html"
+    pdf_file = out_dir / f"{topic['slug']}-AllBook-bd.pdf"
+    html_file.write_text(pdf_html, encoding="utf-8")
+
+    cmd = [
+        browser,
+        "--headless=new",
+        "--disable-gpu",
+        "--no-sandbox",
+        "--no-pdf-header-footer",
+        "--virtual-time-budget=6000",
+        f"--print-to-pdf={pdf_file}",
+        html_file.resolve().as_uri(),
+    ]
+    try:
+        subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
+        if pdf_file.exists() and pdf_file.stat().st_size > 2048:
+            print(f"[PDF] Generated branded study note PDF: {pdf_file.name} ({pdf_file.stat().st_size // 1024} KB)")
+            return pdf_file
+    except Exception as e:
+        print(f"[PDF WARN] Could not generate PDF: {e}")
+    return None
+
+
+def upload_pdf_to_telegram(pdf_path: Path, topic: dict) -> tuple[int | None, str | None]:
+    """Upload AllBook.bd branded Study Note PDF to @allbook_bd and return (message_id, direct_deep_link)."""
+    tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or "@allbook_bd"
+    if not (tg_token and tg_chat and pdf_path and pdf_path.exists()):
+        return None, None
+
+    caption = (
+        f"📄 ফ্রি স্টাডি নোট PDF — AllBook.bd\n\n"
+        f"📌 {topic['title']}\n\n"
+        f"🌐 বিস্তারিত আর্টিকেল ও অনুশীলন: https://www.allbook.bd\n"
+        f"🔔 প্রতিদিন দুপুর ২টায় ফ্রি লাইভ MCQ এক্সাম পেতে সাথেই থাকুন — @allbook_bd\n\n"
+        f"#AllBookBD #StudyNotePDF #BCS #JobPrep"
+    )[:1020]
+
+    boundary = f"----AllBookPDF{uuid.uuid4().hex}"
+    parts: list[bytes] = []
+    for name, val in [("chat_id", tg_chat), ("caption", caption)]:
+        parts.append(
+            f"--{boundary}\r\n"
+            f'Content-Disposition: form-data; name="{name}"\r\n\r\n'
+            f"{val}\r\n".encode("utf-8")
+        )
+
+    pdf_bytes = pdf_path.read_bytes()
+    parts.append(
+        f"--{boundary}\r\n"
+        f'Content-Disposition: form-data; name="document"; filename="{pdf_path.name}"\r\n'
+        f"Content-Type: application/pdf\r\n\r\n".encode("utf-8")
+        + pdf_bytes
+        + b"\r\n"
+    )
+    parts.append(f"--{boundary}--\r\n".encode("utf-8"))
+    body = b"".join(parts)
+
+    url = f"https://api.telegram.org/bot{tg_token}/sendDocument"
+    req = urllib.request.Request(
+        url,
+        data=body,
+        headers={"Content-Type": f"multipart/form-data; boundary={boundary}"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=45) as resp:
+            res = json.loads(resp.read().decode("utf-8", errors="replace"))
+        msg_id = res.get("result", {}).get("message_id")
+        if msg_id and tg_chat.startswith("@"):
+            deep_link = f"https://t.me/{tg_chat.lstrip('@')}/{msg_id}"
+            print(f"[TELEGRAM PDF] Uploaded to {tg_chat} -> direct link: {deep_link}")
+            return int(msg_id), deep_link
+        return msg_id, "https://t.me/allbook_bd"
+    except Exception as e:
+        print(f"[TELEGRAM PDF WARN] Could not upload PDF: {e}")
+        return None, None
+
+
+def update_telegram_pdf_caption(message_id: int, title: str, post_url: str):
+    """Update the uploaded Telegram PDF caption so it links directly to the published AllBook.bd article."""
+    tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or "@allbook_bd"
+    if not (tg_token and tg_chat and message_id):
+        return
+
+    caption = (
+        f"📘 নতুন চাকরি প্রস্তুতি গাইড ও ফ্রি রিভিশন PDF — AllBook.bd\n\n"
+        f"📌 {title}\n\n"
+        f"🔗 সম্পূর্ণ আর্টিকেল ও বিস্তারিত পড়ুন:\n{post_url}\n\n"
+        f"📥 উপরের ফাইলটি থেকে সরাসরি ফ্রি স্টাডি নোট PDF ডাউনলোড করুন।\n"
+        f"#BCS #PrimaryJob #BankJob #AllBookBD"
+    )[:1020]
+    try:
+        req = urllib.request.Request(
+            f"https://api.telegram.org/bot{tg_token}/editMessageCaption",
+            data=json.dumps({"chat_id": tg_chat, "message_id": message_id, "caption": caption}).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        urllib.request.urlopen(req, timeout=20).read()
+        print(f"[TELEGRAM PDF] Updated caption with live article URL (msg #{message_id})")
+    except Exception as e:
+        print(f"[TELEGRAM PDF WARN] Could not update caption: {e}")
+
+
+def build_telegram_pdf_cta_html(title: str, pdf_deep_link: str) -> str:
+    """AdSense-safe CTA card linking directly to the exact AllBook.bd Revision Note PDF in @allbook_bd."""
+    safe_link = html_lib.escape(pdf_deep_link or "https://t.me/allbook_bd", quote=True)
+    safe_title = html_lib.escape(title)
+    return (
+        '\n<div style="margin:26px 0 12px 0;padding:20px 22px;border-radius:14px;'
+        'background:linear-gradient(135deg,#f0fdf4 0%,#e0f2fe 100%);'
+        'border:1.5px solid #097969;text-align:center;">'
+        '<div style="font-size:18px;font-weight:700;color:#064e3b;margin-bottom:8px;">'
+        '📥 এই টপিকের ফ্রি রিভিশন নোট PDF সংগ্রহ করুন (AllBook.bd অফিসিয়াল)</div>'
+        f'<p style="margin:0 0 14px 0;font-size:14.5px;color:#334155;line-height:1.65;">'
+        f'<strong>{safe_title}</strong> — এর সম্পূর্ণ সারমর্ম, শর্টকাট টেবিল ও বিগত সালের প্রশ্নোত্তর '
+        'একসাথে PDF আকারে আমাদের অফিসিয়াল টেলিগ্রাম চ্যানেলে দেওয়া আছে। '
+        'নিচের বাটনে ক্লিক করলেই সরাসরি এই নির্দিষ্ট PDF ফাইলটি আপনার সামনে ওপেন হবে।</p>'
+        f'<a href="{safe_link}" target="_blank" rel="noopener" '
+        'style="display:inline-block;padding:12px 24px;border-radius:10px;'
+        'background:linear-gradient(90deg,#0284c7,#097969);color:#ffffff;'
+        'font-weight:700;font-size:15px;text-decoration:none;'
+        'box-shadow:0 4px 12px rgba(9,121,105,0.25);">'
+        '📲 টেলিগ্রাম থেকে সরাসরি PDF নিন</a>'
+        '</div>\n'
+    )
+
+
+def share_to_channels(
+    title: str,
+    post_url: str,
+    pdf_deep_link: str | None = None,
+    skip_telegram_text: bool = False,
+):
+    """Auto-share to WhatsApp Group (Green-API) and Telegram Channel (@allbook_bd)."""
+    pdf_line = f"\n📥 ফ্রি রিভিশন নোট PDF (Telegram):\n{pdf_deep_link}\n" if pdf_deep_link else ""
     msg = (
         f"📘 নতুন চাকরি প্রস্তুতি গাইড — AllBook.bd\n\n"
         f"📌 {title}\n\n"
-        f"🔗 বিস্তারিত পড়ুন ও অনুশীলন করুন:\n{post_url}\n\n"
+        f"🔗 বিস্তারিত পড়ুন ও অনুশীলন করুন:\n{post_url}\n"
+        f"{pdf_line}\n"
         f"#BCS #PrimaryJob #BankJob #AllBookBD"
     )
 
@@ -995,6 +1216,9 @@ def share_to_channels(title: str, post_url: str):
             print(f"[WHATSAPP WARN] HTTP {e.code}: {err_body[:300]}")
         except Exception as e:
             print(f"[WHATSAPP WARN] Could not share: {e}")
+
+    if skip_telegram_text:
+        return
 
     tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or "@allbook_bd"
@@ -1049,7 +1273,21 @@ def main():
         )
 
         body_html = generate_article_html(topic)
-        full_html = img_html + body_html
+
+        # Generate AllBook.bd branded Revision Note PDF & upload to @allbook_bd for direct deep-link
+        tg_pdf_msg_id = None
+        tg_pdf_link = "https://t.me/allbook_bd"
+        if not args.draft:
+            with tempfile.TemporaryDirectory() as tmpdir:
+                pdf_path = generate_study_note_pdf(topic, body_html, Path(tmpdir))
+                if pdf_path:
+                    msg_id, deep_link = upload_pdf_to_telegram(pdf_path, topic)
+                    if msg_id and deep_link:
+                        tg_pdf_msg_id = msg_id
+                        tg_pdf_link = deep_link
+
+        pdf_cta_html = build_telegram_pdf_cta_html(topic["title"], tg_pdf_link)
+        full_html = img_html + body_html + pdf_cta_html
 
         svc = get_blogger_service()
         post_body = {
@@ -1070,7 +1308,14 @@ def main():
             PENDING_FILE.unlink()
 
         if not args.draft and post_url.startswith("http"):
-            share_to_channels(topic["title"], post_url)
+            if tg_pdf_msg_id:
+                update_telegram_pdf_caption(tg_pdf_msg_id, topic["title"], post_url)
+            share_to_channels(
+                topic["title"],
+                post_url,
+                pdf_deep_link=tg_pdf_link if tg_pdf_msg_id else None,
+                skip_telegram_text=bool(tg_pdf_msg_id),
+            )
 
 
 if __name__ == "__main__":

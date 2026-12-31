@@ -1064,6 +1064,133 @@ def send_telegram_and_whatsapp(title: str, notice: dict, post_url: str):
             print(f"  [WHATSAPP WARN] {e}")
 
 
+OFFICIAL_CIRCULAR_DOMAINS = (
+    ".teletalk.com.bd",
+    ".gov.bd",
+    ".edu.bd",
+    ".bb.org.bd",
+    ".mil.bd",
+)
+
+TG_PIRACY_BLOCK_WORDS = (
+    "জব সল্যুশন",
+    "job solution",
+    "পৃষ্ঠা সংখ্যা",
+    "ডাইজেস্ট",
+    "গাইড বই",
+    "বইয়ের পিডিএফ",
+    "বইয়ের পিডিএফ",
+    "pdf বই",
+    "রকমারি",
+    "rokomari",
+    "referral",
+    "usdt",
+    "binance",
+)
+
+
+def scan_bdjobnews_telegram(limit: int = 8) -> list[dict]:
+    """AdSense-safe discovery scanner for @BDJobNews01.
+
+    STRICT POLICY:
+    - Accepts ONLY notices that contain a verified official Bangladesh domain
+      (.teletalk.com.bd, .gov.bd, .edu.bd, .bb.org.bd, .mil.bd).
+    - Blocks 100% of copyrighted book/solution PDFs, screenshots, and third-party blogs.
+    - Extracts only public-domain factual metadata (org, posts, dates, official apply link)
+      so AllBook.bd writes a 100% original Bengali SEO article linking strictly to the
+      official government/teletalk/university portal.
+    """
+    html_text = fetch_html("https://t.me/s/BDJobNews01", timeout=20)
+    if not html_text:
+        print("  [bdjobnews_tg]  0 job notices | @BDJobNews01 (unreachable)")
+        return []
+
+    msgs = re.findall(
+        r'<div class="tgme_widget_message_text js-message_text"[^>]*>(.*?)</div>',
+        html_text,
+        re.S,
+    )
+    notices = []
+    seen_local = set()
+
+    for raw_msg in reversed(msgs):
+        plain = re.sub(r"<br\s*/?>", "\n", raw_msg, flags=re.I)
+        plain = html_lib.unescape(re.sub(r"<[^>]+>", " ", plain))
+        plain_clean = re.sub(r"[ \t]+", " ", plain).strip()
+        pl = plain_clean.lower()
+
+        if any(bad in pl for bad in TG_PIRACY_BLOCK_WORDS):
+            continue
+        if any(bad in pl for bad in IGNORE_LINK_WORDS):
+            continue
+        if not any(kw in pl for kw in JOB_NEWS_KEYWORDS):
+            continue
+
+        # Extract all URLs and require an official BD govt/teletalk/edu domain
+        urls = re.findall(r"https?://[^\s\"'<>]+", plain_clean)
+        official_url = ""
+        for u in urls:
+            u_clean = u.rstrip(").,;।")
+            host = urllib.parse.urlparse(u_clean).netloc.lower()
+            if any(host.endswith(dom) or host == dom.lstrip(".") for dom in OFFICIAL_CIRCULAR_DOMAINS):
+                official_url = u_clean
+                break
+
+        if not official_url:
+            continue
+
+        # Extract clean factual fields (public domain facts only)
+        org_m = re.search(r"প্রতিষ্ঠান[ঃ:]\s*([^\n♦🛑]+)", plain_clean)
+        posts_m = re.search(r"পদ\s*সংখ্যা[ঃ:]\s*([^\n♦🛑]+)", plain_clean)
+        start_m = re.search(r"আবেদন\s*শুরু[ঃ:]\s*([^\n♦🛑]+)", plain_clean)
+        end_m = re.search(r"আবেদনের?\s*শেষ\s*(?:তারিখ|সময়)?[ঃ:]\s*([^\n♦🛑]+)", plain_clean)
+
+        org_bn = org_m.group(1).strip(" ।-") if org_m else "সরকারি প্রতিষ্ঠান (টেলিটক)"
+        org_bn = org_bn[:110]
+        notice_type = classify_notice(plain_clean[:220])
+        if notice_type == "গুরুত্বপূর্ণ নোটিশ":
+            notice_type = "নিয়োগ বিজ্ঞপ্তি"
+
+        title_parts = [f"{org_bn} {notice_type}"]
+        if posts_m:
+            title_parts.append(f"পদ সংখ্যা: {posts_m.group(1).strip()[:40]}")
+        if start_m:
+            title_parts.append(f"আবেদন শুরু: {start_m.group(1).strip()[:35]}")
+        elif end_m:
+            title_parts.append(f"শেষ তারিখ: {end_m.group(1).strip()[:35]}")
+
+        title = " — ".join(title_parts)[:240]
+        nid = hashlib.sha1(f"bdjobnews_tg:{official_url}:{org_bn}".encode("utf-8")).hexdigest()[:12]
+        if nid in seen_local:
+            continue
+        seen_local.add(nid)
+
+        host = urllib.parse.urlparse(official_url).netloc.lower()
+        is_edu = host.endswith(".edu.bd")
+        org_en = "UNIVERSITY • OFFICIAL CIRCULAR" if is_edu else "OFFICIAL TELETALK • GOVT CIRCULAR"
+        labels = ["Job Circular", "University Job" if is_edu else "Govt Job", "Teletalk"]
+
+        notices.append(
+            {
+                "id": f"bdjobnews_tg-{nid}",
+                "portal_key": "bdjobnews_tg",
+                "org_bn": org_bn,
+                "org_en": org_en,
+                "sector": "University" if is_edu else "Ministry & Teletalk",
+                "labels": labels,
+                "notice_type": notice_type,
+                "title": title,
+                "source_url": official_url,
+                "portal_url": official_url,
+            }
+        )
+        if len(notices) >= limit:
+            break
+
+    print(f"  [{'bdjobnews_tg':12s}] {len(notices):2d} verified official notices | @BDJobNews01 (.gov/.teletalk/.edu only)")
+    return notices
+
+
 def scan_all_portals() -> list[dict]:
     found = []
     for portal in OFFICIAL_PORTALS:
@@ -1071,6 +1198,7 @@ def scan_all_portals() -> list[dict]:
         items = extract_notices(html_text, portal)
         print(f"  [{portal['key']:12s}] {len(items):2d} job notices | {portal['org_bn']}")
         found.extend(items)
+    found.extend(scan_bdjobnews_telegram())
     return found
 
 
