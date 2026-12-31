@@ -1072,29 +1072,59 @@ def generate_circular_guide_pdf(pkg: dict, out_dir: Path) -> Path | None:
 <html lang="bn">
 <head>
 <meta charset="utf-8">
-<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
-  @page {{ size: A4; margin: 14mm 14mm 16mm 14mm; }}
-  body {{ font-family: 'Hind Siliguri', 'Nirmala UI', sans-serif; color: #1f2937; font-size: 13.5px; line-height: 1.7; margin: 0; }}
-  .cover {{ background: linear-gradient(135deg, #064e3b, #097969); color: #fff; padding: 18px 22px; border-radius: 12px; margin-bottom: 18px; border-bottom: 4px solid #f59e0b; }}
-  .badge {{ display: inline-block; background: rgba(245,158,11,0.2); border: 1px solid #f59e0b; color: #fde68a; font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 999px; margin-bottom: 8px; }}
-  .cover h1 {{ margin: 0 0 8px 0; font-size: 19px; line-height: 1.35; color: #fff; }}
-  .meta {{ font-size: 12px; color: #d1fae5; }}
+  @page {{ size: A4; margin: 10mm; }}
+  * {{ box-sizing: border-box; }}
+  body {{ font-family: 'Hind Siliguri', 'Nirmala UI', sans-serif; color: #1e293b; font-size: 13.5px; line-height: 1.72; margin: 0; background: #ffffff; }}
+  .watermark {{ position: fixed; top: 46%; left: 50%; transform: translate(-50%, -50%) rotate(-30deg); font-size: 64px; font-weight: 700; color: rgba(9, 121, 105, 0.055); letter-spacing: 3px; pointer-events: none; z-index: 0; white-space: nowrap; }}
+  .page-frame {{ border: 2.5px solid #064e3b; border-radius: 14px; padding: 4px; background: #ffffff; }}
+  .page-inner {{ border: 1px solid #d97706; border-radius: 10px; padding: 18px 20px; position: relative; }}
+  .content {{ position: relative; z-index: 1; }}
+  .cover {{ background: linear-gradient(135deg, #064e3b 0%, #097969 65%, #0f766e 100%); color: #fff; padding: 20px 24px; border-radius: 12px; margin-bottom: 16px; border-bottom: 4px solid #f59e0b; }}
+  .cover-top {{ display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }}
+  .brand-pill {{ display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; }}
+  .brand-logo {{ width: 28px; height: 28px; border-radius: 50%; background: #f59e0b; color: #064e3b; display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 15px; }}
+  .badge {{ display: inline-block; background: rgba(245,158,11,0.22); border: 1px solid #fbbf24; color: #fef3c7; font-size: 11px; font-weight: 700; padding: 3px 11px; border-radius: 999px; }}
+  .cover h1 {{ margin: 0 0 8px 0; font-size: 19.5px; line-height: 1.35; color: #fff; }}
+  .meta {{ font-size: 12px; color: #d1fae5; word-break: break-all; }}
+  .info-strip {{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }}
+  .info-card {{ background: #f0fdf4; border: 1px solid #a7f3d0; border-radius: 8px; padding: 8px 12px; font-size: 12px; }}
+  .info-card span {{ display: block; color: #065f46; font-weight: 700; font-size: 11px; }}
   img {{ max-width: 100%; height: auto; border-radius: 10px; }}
   table {{ width: 100%; border-collapse: collapse; page-break-inside: avoid; }}
-  .footer {{ margin-top: 22px; padding: 12px 16px; background: #f0fdf4; border: 1.5px solid #097969; border-radius: 10px; text-align: center; font-size: 12.5px; color: #064e3b; }}
+  .footer {{ margin-top: 22px; padding: 12px 16px; background: linear-gradient(135deg, #f0fdf4, #e0f2fe); border: 1.5px solid #097969; border-radius: 10px; text-align: center; font-size: 12px; color: #064e3b; page-break-inside: avoid; }}
 </style>
 </head>
 <body>
-  <div class="cover">
-    <div class="badge">AllBook.bd অফিসিয়াল {esc(notice['notice_type'])} গাইড PDF</div>
-    <h1>{esc(pkg['post_title'])}</h1>
-    <div class="meta">🌐 www.allbook.bd &nbsp;|&nbsp; 📲 t.me/allbook_bd &nbsp;|&nbsp; ✓ অফিশিয়াল সোর্স: {esc(notice['source_url'])}</div>
-  </div>
-  {clean_body}
-  <div class="footer">
-    <strong>© AllBook.bd — বাংলাদেশের চাকরিপ্রত্যাশীদের নির্ভরযোগ্য প্ল্যাটফর্ম</strong><br>
-    প্রতিদিন দুপুর ২টায় ফ্রি লাইভ MCQ এক্সাম ও সরকারি চাকরির আপডেট পেতে জয়েন করুন: <strong>https://t.me/allbook_bd</strong>
+  <div class="watermark">AllBook.bd</div>
+  <div class="page-frame">
+    <div class="page-inner">
+      <div class="content">
+        <div class="cover">
+          <div class="cover-top">
+            <div class="brand-pill">
+              <span class="brand-logo">A</span>
+              <span>AllBook<span style="color:#fbbf24;">.bd</span></span>
+            </div>
+            <span class="badge">অফিশিয়াল {esc(notice['notice_type'])} গাইড PDF</span>
+          </div>
+          <h1>{esc(pkg['post_title'])}</h1>
+          <div class="meta">🌐 www.allbook.bd &nbsp;|&nbsp; 📲 @allbook_bd &nbsp;|&nbsp; ✓ অফিশিয়াল সোর্স: {esc(notice['source_url'])}</div>
+        </div>
+        <div class="info-strip">
+          <div class="info-card"><span>প্রতিষ্ঠান</span>{esc(notice['org_bn'][:38])}</div>
+          <div class="info-card"><span>তথ্যের মান</span>১০০% অফিশিয়াল পোর্টাল যাচাইকৃত</div>
+          <div class="info-card"><span>ডেইলি লাইভ এক্সাম</span>প্রতিদিন দুপুর ২:০০টা (ফ্রি)</div>
+        </div>
+        {clean_body}
+        <div class="footer">
+          <strong>© AllBook.bd — বাংলাদেশের চাকরিপ্রত্যাশীদের নির্ভরযোগ্য প্ল্যাটফর্ম</strong><br>
+          প্রতিদিন দুপুর ২টায় ফ্রি লাইভ MCQ এক্সাম ও সরকারি চাকরির আপডেট পেতে জয়েন করুন:<br>
+          <strong>🌐 https://www.allbook.bd &nbsp;|&nbsp; 📲 https://t.me/allbook_bd</strong>
+        </div>
+      </div>
+    </div>
   </div>
 </body>
 </html>"""
