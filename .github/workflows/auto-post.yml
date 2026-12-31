@@ -2,8 +2,11 @@ name: Auto-Publish Daily Job Posts (AllBook.bd)
 
 on:
   schedule:
-    # Runs twice daily: 10:00 AM BD (04:00 UTC) and 8:00 PM BD (14:00 UTC)
-    - cron: '0 4,14 * * *'
+    # Runs twice daily (off-peak minutes avoid GitHub Actions :00 queue delay):
+    # 1) ~7:00 AM BD Time (00:55 UTC = 6:55 AM BD)
+    # 2) ~6:30 PM BD Time (12:25 UTC = 6:25 PM BD)
+    - cron: '55 0 * * *'
+    - cron: '25 12 * * *'
   workflow_dispatch:
     inputs:
       draft_mode:

@@ -2,8 +2,8 @@ name: Daily Live MCQ Exam (2:00 PM BD — AllBook.bd)
 
 on:
   schedule:
-    # Runs automatically every day at 2:00 PM BD Time (08:00 UTC)
-    - cron: '0 8 * * *'
+    # Runs automatically every day right around 2:00 PM BD Time (07:55 UTC = 1:55 PM BD, avoids :00 queue delay)
+    - cron: '55 7 * * *'
   workflow_dispatch:
     inputs:
       draft_mode:
