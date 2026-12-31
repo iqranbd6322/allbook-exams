@@ -31,12 +31,27 @@ jobs:
           python-version: '3.12'
 
       - name: Install dependencies
-        run: pip install --quiet google-api-python-client google-auth
+        run: pip install --quiet google-api-python-client google-auth pillow
 
-      - name: Scan all 18 official BD govt portals & publish new notices + push alerts
+      - name: Step 1 — Scan 18 official portals, strict filter & generate bilingual WebP thumbnails
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python scripts/job_news_bot.py --step prep --max-posts "${{ github.event.inputs.max_posts || '3' }}"
+
+      - name: Step 2 — Commit & push generated job thumbnails before publishing
+        run: |
+          git config user.name "AllBook Job Monitor"
+          git config user.email "bot@allbook.bd"
+          if [ -n "$(git status --porcelain thumbs/)" ]; then
+            git add thumbs/
+            git commit -m "chore: add auto-generated bilingual job alert thumbnail"
+            git push
+          fi
+
+      - name: Step 3 — Publish verified job/result posts to AllBook.bd & send push alerts
+        env:
           BLOGGER_CLIENT_ID: ${{ secrets.BLOGGER_CLIENT_ID }}
           BLOGGER_CLIENT_SECRET: ${{ secrets.BLOGGER_CLIENT_SECRET }}
           BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
@@ -48,13 +63,13 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: |
-          ARGS="--run --max-posts ${{ github.event.inputs.max_posts || '3' }}"
+          ARGS="--step publish"
           if [ "${{ github.event.inputs.draft_mode }}" = "true" ]; then
             ARGS="$ARGS --draft"
           fi
           python scripts/job_news_bot.py $ARGS
 
-      - name: Save updated seen notices tracker
+      - name: Step 4 — Save updated seen notices tracker
         run: |
           git config user.name "AllBook Job Monitor"
           git config user.email "bot@allbook.bd"

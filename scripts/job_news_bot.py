@@ -1,24 +1,31 @@
 #!/usr/bin/env python3
 """
 AllBook.bd — All-Sector Bangladesh Govt Job News, Exam Date & Result Monitor Bot
-Monitors official Bangladesh government portals across ALL sectors:
+Monitors 18 official Bangladesh government portals across ALL sectors:
   - BCS & Non-Cadre (bpsc.gov.bd)
   - Primary, NTRCA & Education (dpe.gov.bd, ntrca.gov.bd, dshe.gov.bd)
   - Banks (erecruitment.bb.org.bd)
   - Armed Forces / Defence (Army, Navy, Air Force)
   - Police & Forces (Police, BGB, Ansar-VDP, Coast Guard, Fire Service)
-  - Ministries, Teletalk AllJobs, Railway, NBR, DGHS, Judicial (BJS)
+  - Ministries, Teletalk AllJobs, Railway, NBR, DGHS, Judicial (BJSC)
 
-When a brand-new official circular, exam schedule, admit card, or result is detected:
-  1. Generates a 100% original, AdSense-safe Bengali news article via Groq/Gemini AI
-     citing the exact official .gov.bd / .mil.bd source URL
-  2. Publishes to AllBook.bd via Blogger API v3 (live or --draft)
-  3. Sends instant push notifications via OneSignal Web Push API + Telegram + WhatsApp
+Strict 2-Layer Filter:
+  Layer 1: Strict job-only keywords + negative blocklist (blocks auctions, tenders,
+           officer lists, transfers, senior scale/departmental exams, internal notices)
+  Layer 2: AI Gatekeeper (`is_valid_job_news`) verifying ONLY:
+           (1) New Job Circulars, (2) Job Exam Dates/Schedules,
+           (3) Admit Cards / Seat Plans, (4) Job Exam Results / Merit Lists
+
+Auto-generates a professional bilingual (Bengali + English keywords) 1344x756 WebP
+Job Alert thumbnail via Headless Chrome + Hind Siliguri font, embeds SEO <img> +
+JSON-LD schema in Blogger, and sends OneSignal Web Push + Telegram + WhatsApp alerts.
 
 Usage:
   python scripts/job_news_bot.py --dry-run
   python scripts/job_news_bot.py --init
-  python scripts/job_news_bot.py --run [--draft] [--max-posts 3]
+  python scripts/job_news_bot.py --test-thumb <output.webp>
+  python scripts/job_news_bot.py --step prep [--max-posts 3]
+  python scripts/job_news_bot.py --step publish [--draft]
 """
 
 import argparse
@@ -27,8 +34,10 @@ import html as html_lib
 import json
 import os
 import re
+import shutil
 import ssl
-import sys
+import subprocess
+import tempfile
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -38,38 +47,50 @@ from pathlib import Path
 from google.auth.transport.requests import Request
 from google.oauth2.credentials import Credentials
 from googleapiclient.discovery import build
+from PIL import Image, ImageDraw, ImageFont
 
 BD_TZ = timezone(timedelta(hours=6))
 ROOT = Path(__file__).resolve().parent.parent
 SEEN_FILE = ROOT / "data" / "seen_job_notices.json"
+PENDING_FILE = ROOT / "data" / ".pending_job_posts.json"
+THUMBS_DIR = ROOT / "thumbs"
+
 BLOG_ID = os.environ.get("BLOGGER_BLOG_ID", "2310551399154438372")
+GITHUB_REPO = os.environ.get("GITHUB_REPOSITORY", "iqranbd6322/allbook-exams")
+RAW_BASE = f"https://raw.githubusercontent.com/{GITHUB_REPO}/main"
 
 BRAND_PRIMARY = "#097969"
 BRAND_DARK = "#064e3b"
 BRAND_TEXT = "#1f2937"
 BRAND_SOFT_BG = "#f0fdf4"
 
-# All major official Bangladesh government job portals (A-to-Z sectors)
+BN_DIGITS = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
+BN_MONTHS = [
+    "", "জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন",
+    "জুলাই", "আগস্ট", "সেপ্টেম্বর", "অক্টোবর", "নভেম্বর", "ডিসেম্বর",
+]
+
 OFFICIAL_PORTALS = [
-    # 1. BCS & Non-Cadre
     {
         "key": "bpsc",
         "org_bn": "বাংলাদেশ সরকারি কর্ম কমিশন (BPSC)",
+        "org_en": "BPSC • BCS & NON-CADRE",
         "sector": "BCS",
         "labels": ["Job Circular", "BCS", "Govt Job"],
         "url": "https://bpsc.gov.bd/",
     },
-    # 2. Primary, NTRCA & Secondary Teachers
     {
         "key": "dpe",
         "org_bn": "প্রাথমিক শিক্ষা অধিদপ্তর (DPE)",
+        "org_en": "DPE • PRIMARY TEACHER JOB",
         "sector": "Primary",
         "labels": ["Job Circular", "Primary", "Govt Job"],
         "url": "https://dpe.gov.bd/site/view/notices",
     },
     {
         "key": "ntrca",
-        "org_bn": "বেসরকারি শিক্ষক নিবন্ধন ও প্রত্যয়ন কর্তৃপক্ষ (NTRCA)",
+        "org_bn": "বেসরকারি শিক্ষক নিবন্ধন কর্তৃপক্ষ (NTRCA)",
+        "org_en": "NTRCA • TEACHER REGISTRATION",
         "sector": "NTRCA",
         "labels": ["Job Circular", "NTRCA", "Govt Job"],
         "url": "https://ntrca.gov.bd/site/view/notices",
@@ -77,22 +98,23 @@ OFFICIAL_PORTALS = [
     {
         "key": "dshe",
         "org_bn": "মাধ্যমিক ও উচ্চশিক্ষা অধিদপ্তর (DSHE)",
+        "org_en": "DSHE • EDUCATION GOVT JOB",
         "sector": "Education",
         "labels": ["Job Circular", "Govt Job"],
         "url": "https://dshe.gov.bd/site/view/notices",
     },
-    # 3. Bangladesh Bank & Govt Banks
     {
         "key": "bb_bank",
         "org_bn": "বাংলাদেশ ব্যাংক (ব্যাংকার্স সিলেকশন কমিটি)",
+        "org_en": "BANGLADESH BANK • GOVT BANK JOB",
         "sector": "Bank",
         "labels": ["Job Circular", "Bank", "Govt Job"],
         "url": "https://erecruitment.bb.org.bd/onlineapp/joblist.php",
     },
-    # 4. Armed Forces (Army, Navy, Air Force)
     {
         "key": "army",
         "org_bn": "বাংলাদেশ সেনাবাহিনী (Bangladesh Army)",
+        "org_en": "BANGLADESH ARMY • DEFENCE JOB",
         "sector": "Defence",
         "labels": ["Job Circular", "Defence", "Army", "Govt Job"],
         "url": "https://joinbangladesharmy.army.mil.bd/",
@@ -100,6 +122,7 @@ OFFICIAL_PORTALS = [
     {
         "key": "navy",
         "org_bn": "বাংলাদেশ নৌবাহিনী (Bangladesh Navy)",
+        "org_en": "BANGLADESH NAVY • DEFENCE JOB",
         "sector": "Defence",
         "labels": ["Job Circular", "Defence", "Govt Job"],
         "url": "https://joinnavy.navy.mil.bd/",
@@ -107,14 +130,15 @@ OFFICIAL_PORTALS = [
     {
         "key": "airforce",
         "org_bn": "বাংলাদেশ বিমান বাহিনী (Bangladesh Air Force)",
+        "org_en": "BANGLADESH AIR FORCE • DEFENCE",
         "sector": "Defence",
         "labels": ["Job Circular", "Defence", "Govt Job"],
         "url": "https://joinairforce.baf.mil.bd/",
     },
-    # 5. Police, BGB, Ansar-VDP, Coast Guard, Fire Service
     {
         "key": "police",
         "org_bn": "বাংলাদেশ পুলিশ (Bangladesh Police)",
+        "org_en": "BANGLADESH POLICE • FORCE JOB",
         "sector": "Police & Forces",
         "labels": ["Job Circular", "Police", "Defence", "Govt Job"],
         "url": "https://www.police.gov.bd/",
@@ -122,13 +146,15 @@ OFFICIAL_PORTALS = [
     {
         "key": "bgb",
         "org_bn": "বর্ডার গার্ড বাংলাদেশ (BGB)",
+        "org_en": "BGB • BORDER GUARD JOB",
         "sector": "Police & Forces",
         "labels": ["Job Circular", "Defence", "Govt Job"],
         "url": "https://bgb.gov.bd/site/view/notices",
     },
     {
         "key": "ansarvdp",
-        "org_bn": "বাংলাদেশ আনসার ও গ্রাম প্রতিরক্ষা বাহিনী (Ansar-VDP)",
+        "org_bn": "বাংলাদেশ আনসার ও ভিডিপি (Ansar-VDP)",
+        "org_en": "ANSAR-VDP • GOVT FORCE JOB",
         "sector": "Police & Forces",
         "labels": ["Job Circular", "Defence", "Govt Job"],
         "url": "https://ansarvdp.gov.bd/site/view/notices",
@@ -136,28 +162,31 @@ OFFICIAL_PORTALS = [
     {
         "key": "fireservice",
         "org_bn": "ফায়ার সার্ভিস ও সিভিল ডিফেন্স",
+        "org_en": "FIRE SERVICE • GOVT JOB",
         "sector": "Police & Forces",
         "labels": ["Job Circular", "Defence", "Govt Job"],
         "url": "https://fireservice.gov.bd/site/view/notices",
     },
     {
         "key": "coastguard",
-        "org_bn": "বাংলাদেশ কোস্ট গার্ড",
+        "org_bn": "বাংলাদেশ কোস্ট গার্ড (Coast Guard)",
+        "org_en": "COAST GUARD • DEFENCE JOB",
         "sector": "Police & Forces",
         "labels": ["Job Circular", "Defence", "Govt Job"],
         "url": "https://coastguard.gov.bd/site/view/notices",
     },
-    # 6. Ministries, Teletalk AllJobs, Railway, NBR, Health, Judicial
     {
         "key": "teletalk",
         "org_bn": "টেলিটক অলজবস (সরকারি চাকরির পোর্টাল)",
+        "org_en": "TELETALK ALLJOBS • GOVT CIRCULAR",
         "sector": "Ministry & Teletalk",
         "labels": ["Job Circular", "Govt Job"],
         "url": "https://alljobs.teletalk.com.bd/bn/jobs/government/list/",
     },
     {
         "key": "railway",
-        "org_bn": "বাংলাদেশ রেলওয়ে",
+        "org_bn": "বাংলাদেশ রেলওয়ে (Bangladesh Railway)",
+        "org_en": "BANGLADESH RAILWAY • GOVT JOB",
         "sector": "Ministry & Teletalk",
         "labels": ["Job Circular", "Govt Job"],
         "url": "https://railway.gov.bd/site/view/notices",
@@ -165,6 +194,7 @@ OFFICIAL_PORTALS = [
     {
         "key": "nbr",
         "org_bn": "জাতীয় রাজস্ব বোর্ড (NBR)",
+        "org_en": "NBR • GOVT JOB CIRCULAR",
         "sector": "Ministry & Teletalk",
         "labels": ["Job Circular", "Govt Job"],
         "url": "https://nbr.gov.bd/",
@@ -172,6 +202,7 @@ OFFICIAL_PORTALS = [
     {
         "key": "dghs",
         "org_bn": "স্বাস্থ্য অধিদপ্তর (DGHS)",
+        "org_en": "DGHS HEALTH • GOVT JOB",
         "sector": "Ministry & Teletalk",
         "labels": ["Job Circular", "Govt Job"],
         "url": "https://dghs.gov.bd/site/view/notices",
@@ -179,13 +210,14 @@ OFFICIAL_PORTALS = [
     {
         "key": "bjs",
         "org_bn": "বাংলাদেশ জুডিশিয়াল সার্ভিস কমিশন (BJSC)",
+        "org_en": "BJSC • JUDICIAL SERVICE JOB",
         "sector": "Judicial",
         "labels": ["Job Circular", "Govt Job"],
         "url": "https://bjsc.gov.bd/site/view/notices",
     },
 ]
 
-# Strict keywords: ONLY public job circulars, job exam schedules, admit cards, seat plans, or job results
+# Strict Layer-1 keywords: ONLY public job circulars, job exam schedules, admit cards, or job results
 JOB_NEWS_KEYWORDS = [
     "নিয়োগ বিজ্ঞপ্তি", "নিয়োগ বিজ্ঞপ্তি", "নিয়োগ", "নিয়োগ", "চাকরি", "সার্কুলার",
     "প্রবেশপত্র", "আসন বিন্যাস", "ফলাফল", "রেজাল্ট", "ফল প্রকাশ", "মেধাতালিকা",
@@ -196,7 +228,6 @@ JOB_NEWS_KEYWORDS = [
     "exam schedule", "written result", "preliminary result", "final result", "viva schedule", "merit list",
 ]
 
-# Strict blocklist: reject auctions, tenders, internal/departmental exams, officer lists, transfers, etc.
 IGNORE_LINK_WORDS = [
     "নিলাম", "পুনঃনিলাম", "auction", "টেন্ডার", "দরপত্র", "tender", "e-gp", "কোটেশন", "ইজারা",
     "সিনিয়র স্কেল", "সিনিয়র স্কেল", "বিভাগীয় পরীক্ষা", "বিভাগীয় পরীক্ষা", "departmental exam",
@@ -207,15 +238,446 @@ IGNORE_LINK_WORDS = [
     "কাস্টম", "শুল্ক", "ভ্যাট", "আয়কর", "আয়কর", "শোক", "দিবস", "উদযাপন", "কমিটি গঠন",
 ]
 
+TYPE_EN_MAP = {
+    "নিয়োগ বিজ্ঞপ্তি": ("GOVT JOB CIRCULAR", "#0d9488", "#f59e0b"),
+    "রেজাল্ট": ("EXAM RESULT PUBLISHED", "#059669", "#fbbf24"),
+    "অ্যাডমিট ও সিট প্ল্যান": ("ADMIT CARD & SEAT PLAN", "#0284c7", "#f59e0b"),
+    "পরীক্ষার সময়সূচি": ("EXAM DATE & SCHEDULE", "#d97706", "#34d399"),
+    "গুরুত্বপূর্ণ নোটিশ": ("OFFICIAL JOB UPDATE", "#0f766e", "#f59e0b"),
+}
+
+
+def to_bn(val) -> str:
+    return str(val).translate(BN_DIGITS)
+
+
+def format_bn_date(dt: datetime) -> str:
+    return f"{to_bn(dt.day)} {BN_MONTHS[dt.month]} {to_bn(dt.year)}"
+
+
+def find_browser_executable() -> str | None:
+    candidates = [
+        shutil.which("google-chrome"),
+        shutil.which("google-chrome-stable"),
+        shutil.which("chromium"),
+        shutil.which("chromium-browser"),
+        shutil.which("chrome"),
+        shutil.which("msedge"),
+        r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe",
+        r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+        r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+    ]
+    for path in candidates:
+        if path and Path(path).exists():
+            return str(path)
+    return None
+
+
+def build_job_thumbnail_html(notice: dict, post_title: str, en_subtitle: str) -> str:
+    """
+    Distinct, executive 1344x756 bilingual (Bengali + English keywords) Job Alert thumbnail.
+    Designed to complement AllBook.bd's Emerald-Teal & Gold brand while standing out as a
+    verified Official Job Circular / Exam Date / Admit Card / Result Alert card.
+    """
+    esc = html_lib.escape
+    en_type, accent_a, accent_b = TYPE_EN_MAP.get(
+        notice["notice_type"], ("OFFICIAL JOB UPDATE", "#0d9488", "#f59e0b")
+    )
+    now_bd = datetime.now(BD_TZ)
+    date_bn = format_bn_date(now_bd)
+    date_en = now_bd.strftime("%d %b %Y").upper()
+
+    headline = post_title.strip()
+    if len(headline) > 74:
+        headline = headline[:71].rstrip(" ,;:-—–|") + "..."
+    h1_size = "46px" if len(headline) <= 44 else ("40px" if len(headline) <= 60 else "36px")
+
+    org_bn = notice["org_bn"]
+    org_en = notice.get("org_en", f"{notice['sector'].upper()} • BD GOVT JOB")
+    notice_type_bn = notice["notice_type"]
+
+    return f"""<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@500;600;700&family=Plus+Jakarta+Sans:wght@700;800&display=swap" rel="stylesheet" />
+<style>
+  * {{ box-sizing: border-box; margin: 0; padding: 0; }}
+  html, body {{
+    width: 1344px;
+    height: 756px;
+    overflow: hidden;
+    font-family: 'Hind Siliguri', 'Plus Jakarta Sans', sans-serif;
+    background: #062c2b;
+  }}
+  .canvas {{
+    position: relative;
+    width: 1344px;
+    height: 756px;
+    background: linear-gradient(132deg, #042f2e 0%, #064e3b 48%, #0f172a 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    overflow: hidden;
+  }}
+  .glow-1 {{
+    position: absolute;
+    width: 520px;
+    height: 520px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(20, 184, 166, 0.28) 0%, rgba(20, 184, 166, 0) 70%);
+    top: -150px;
+    right: 260px;
+  }}
+  .glow-2 {{
+    position: absolute;
+    width: 460px;
+    height: 460px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(245, 197, 66, 0.22) 0%, rgba(245, 197, 66, 0) 70%);
+    bottom: -140px;
+    left: -80px;
+  }}
+  .grid-overlay {{
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(255,255,255,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255,255,255,0.035) 1px, transparent 1px);
+    background-size: 38px 38px;
+    z-index: 1;
+  }}
+  .top-bar {{
+    position: relative;
+    z-index: 3;
+    height: 9px;
+    background: linear-gradient(90deg, #f5c542 0%, {accent_a} 55%, #34d399 100%);
+  }}
+  .header {{
+    position: relative;
+    z-index: 3;
+    padding: 32px 60px 0 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }}
+  .brand {{
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }}
+  .brand-badge {{
+    width: 52px;
+    height: 52px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #f5c542 0%, #d97706 100%);
+    color: #0f172a;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 30px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 8px 20px rgba(245, 197, 66, 0.35);
+  }}
+  .brand-text {{
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.5px;
+  }}
+  .brand-text span {{ color: #f5c542; }}
+  .alert-pill {{
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 22px;
+    border-radius: 999px;
+    background: rgba(245, 197, 66, 0.14);
+    border: 2px solid #f5c542;
+    color: #fef3c7;
+    font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+    font-size: 19px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }}
+  .dot {{
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #34d399;
+    box-shadow: 0 0 12px #34d399;
+  }}
+  .main {{
+    position: relative;
+    z-index: 3;
+    flex: 1;
+    padding: 20px 60px 24px 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 40px;
+  }}
+  .left {{
+    flex: 1;
+    max-width: 775px;
+  }}
+  .en-kicker {{
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 7px 18px;
+    border-radius: 10px;
+    background: {accent_a};
+    color: #ffffff;
+    font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+    font-size: 19px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    margin-bottom: 18px;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.22);
+  }}
+  .headline {{
+    font-size: {h1_size};
+    font-weight: 700;
+    line-height: 1.24;
+    color: #ffffff;
+    margin-bottom: 18px;
+    text-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  }}
+  .en-sub {{
+    font-family: 'Plus Jakarta Sans', 'Hind Siliguri', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: #fde68a;
+    line-height: 1.38;
+    margin-bottom: 24px;
+  }}
+  .tags {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+  }}
+  .tag {{
+    padding: 8px 18px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1.5px solid rgba(255, 255, 255, 0.22);
+    color: #ecfdf5;
+    font-size: 19px;
+    font-weight: 600;
+  }}
+  .right {{
+    width: 395px;
+    flex-shrink: 0;
+  }}
+  .card {{
+    background: #ffffff;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 24px 50px rgba(0, 0, 0, 0.42);
+    border: 2px solid rgba(245, 197, 66, 0.65);
+  }}
+  .card-top {{
+    background: linear-gradient(135deg, #064e3b 0%, #097969 100%);
+    padding: 20px 24px;
+    color: #ffffff;
+  }}
+  .card-en {{
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: #fde68a;
+    margin-bottom: 5px;
+  }}
+  .card-bn {{
+    font-size: 25px;
+    font-weight: 700;
+    line-height: 1.25;
+  }}
+  .card-body {{
+    padding: 20px 22px 22px 22px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }}
+  .row {{
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 14px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+  }}
+  .chk {{
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: #097969;
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }}
+  .r-title {{ font-size: 19px; font-weight: 700; color: #0f172a; line-height: 1.2; }}
+  .r-sub {{ font-size: 14px; font-weight: 600; color: #64748b; }}
+  .date-pill {{
+    margin-top: 4px;
+    padding: 10px 14px;
+    border-radius: 11px;
+    background: #fef3c7;
+    color: #92400e;
+    font-size: 17px;
+    font-weight: 700;
+    text-align: center;
+  }}
+  .footer {{
+    position: relative;
+    z-index: 3;
+    background: rgba(2, 6, 23, 0.85);
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    padding: 16px 60px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: #e2e8f0;
+    font-size: 21px;
+    font-weight: 600;
+  }}
+  .footer-url {{
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    color: #f5c542;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+  }}
+</style>
+</head>
+<body>
+  <div class="canvas">
+    <div class="glow-1"></div>
+    <div class="glow-2"></div>
+    <div class="grid-overlay"></div>
+    <div class="top-bar"></div>
+
+    <div class="header">
+      <div class="brand">
+        <div class="brand-badge">A</div>
+        <div class="brand-text">AllBook<span>.bd</span></div>
+      </div>
+      <div class="alert-pill"><span class="dot"></span> {esc(en_type)} • {esc(notice_type_bn)}</div>
+    </div>
+
+    <div class="main">
+      <div class="left">
+        <div class="en-kicker">{esc(org_en)}</div>
+        <div class="headline">{esc(headline)}</div>
+        <div class="en-sub">{esc(en_subtitle)}</div>
+        <div class="tags">
+          <div class="tag">✓ {esc(org_bn[:34])}</div>
+          <div class="tag">✓ Official .gov.bd Verified</div>
+        </div>
+      </div>
+
+      <div class="right">
+        <div class="card">
+          <div class="card-top">
+            <div class="card-en">OFFICIAL ALERT • {esc(date_en)}</div>
+            <div class="card-bn">{esc(notice_type_bn)} আপডেট</div>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="chk">✓</div>
+              <div>
+                <div class="r-title">১০০% অফিশিয়াল ও যাচাইকৃত</div>
+                <div class="r-sub">Direct Govt Portal Notice</div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="chk">✓</div>
+              <div>
+                <div class="r-title">আবেদন, তারিখ ও বয়সসীমা</div>
+                <div class="r-sub">Apply Link, Date &amp; Eligibility</div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="chk">✓</div>
+              <div>
+                <div class="r-title">প্রস্তুতি ও ফ্রি মডেল টেস্ট</div>
+                <div class="r-sub">Daily Live Exam at 2:00 PM</div>
+              </div>
+            </div>
+            <div class="date-pill">আপডেট: {esc(date_bn)}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="footer">
+      <div>সরকারি চাকরির বিজ্ঞপ্তি, পরীক্ষার তারিখ ও রেজাল্ট — AllBook.bd Official Alert</div>
+      <div class="footer-url">www.AllBook.bd</div>
+    </div>
+  </div>
+</body>
+</html>"""
+
+
+def generate_job_thumbnail(slug: str, notice: dict, post_title: str, en_subtitle: str, out_override: Path | None = None) -> Path:
+    THUMBS_DIR.mkdir(parents=True, exist_ok=True)
+    out_path = out_override or (THUMBS_DIR / f"{slug}.webp")
+
+    browser = find_browser_executable()
+    if browser:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            html_file = Path(tmpdir) / "thumb.html"
+            png_file = Path(tmpdir) / "thumb.png"
+            html_file.write_text(build_job_thumbnail_html(notice, post_title, en_subtitle), encoding="utf-8")
+            cmd = [
+                browser,
+                "--headless=new",
+                "--disable-gpu",
+                "--no-sandbox",
+                "--hide-scrollbars",
+                "--force-device-scale-factor=1",
+                "--virtual-time-budget=5000",
+                "--window-size=1344,756",
+                f"--screenshot={png_file}",
+                html_file.as_uri(),
+            ]
+            subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
+            if png_file.exists():
+                with Image.open(png_file) as im:
+                    im = im.convert("RGB").resize((1344, 756), Image.Resampling.LANCZOS)
+                    im.save(out_path, "WEBP", quality=90)
+                print(f"  [THUMB] Saved {out_path} ({out_path.stat().st_size // 1024} KB)")
+                return out_path
+
+    # Pillow fallback if headless browser unavailable
+    img = Image.new("RGB", (1344, 756), (6, 78, 59))
+    draw = ImageDraw.Draw(img)
+    draw.text((80, 120), "AllBook.bd — OFFICIAL JOB ALERT", font=ImageFont.load_default(), fill=(245, 197, 66))
+    draw.text((80, 220), en_subtitle[:70], font=ImageFont.load_default(), fill=(255, 255, 255))
+    img.save(out_path, "WEBP", quality=88)
+    print(f"  [THUMB] Saved fallback {out_path}")
+    return out_path
+
 
 def fetch_html(url: str, timeout: int = 18) -> str:
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE  # Some BD .gov.bd portals have misconfigured intermediate SSL certs
+    ctx.verify_mode = ssl.CERT_NONE
     req = urllib.request.Request(
         url,
         headers={
-            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AllBookJobMonitor/1.0",
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AllBookJobMonitor/2.0",
             "Accept-Language": "bn-BD,bn;q=0.9,en;q=0.8",
         },
     )
@@ -246,7 +708,6 @@ def extract_notices(html_text: str, portal: dict, limit: int = 8) -> list[dict]:
     notices = []
     seen_local = set()
 
-    # Match anchor tags with meaningful text
     for m in re.finditer(r'<a[^>]+href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', html_text, re.I | re.S):
         href = html_lib.unescape(m.group(1)).strip()
         raw_txt = re.sub(r"<[^>]+>", " ", m.group(2))
@@ -274,6 +735,7 @@ def extract_notices(html_text: str, portal: dict, limit: int = 8) -> list[dict]:
                 "id": f"{portal['key']}-{nid}",
                 "portal_key": portal["key"],
                 "org_bn": portal["org_bn"],
+                "org_en": portal["org_en"],
                 "sector": portal["sector"],
                 "labels": list(portal["labels"]),
                 "notice_type": classify_notice(title),
@@ -294,7 +756,6 @@ def load_seen() -> dict:
 
 
 def save_seen(data: dict):
-    # Keep last 2000 seen IDs to avoid unbounded growth
     data["seen_ids"] = data.get("seen_ids", [])[-2000:]
     data["published"] = data.get("published", [])[-500:]
     SEEN_FILE.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
@@ -310,7 +771,7 @@ def call_ai_text(prompt: str) -> str:
         headers = {
             "Content-Type": "application/json",
             "Authorization": f"Bearer {groq_key}",
-            "User-Agent": "AllBookJobMonitor/1.0",
+            "User-Agent": "AllBookJobMonitor/2.0",
         }
         for model_id in ("llama-3.3-70b-versatile", "openai/gpt-oss-120b", "llama-3.1-8b-instant"):
             try:
@@ -348,11 +809,11 @@ def call_ai_text(prompt: str) -> str:
     return res["candidates"][0]["content"]["parts"][0]["text"]
 
 
-def build_news_post_html(notice: dict) -> tuple[str, str, str] | None:
+def build_news_post_package(notice: dict) -> dict | None:
     """
     Validate via AI gatekeeper that the notice is strictly a public job circular,
     job exam date/schedule, admit card/seat plan, or job exam result.
-    Returns (post_title, meta_desc, html_body) or None if rejected.
+    Returns structured package dict or None if rejected.
     """
     now_str = datetime.now(BD_TZ).strftime("%d %B %Y")
     prompt = f"""তুমি বাংলাদেশের বিশ্বস্ত চাকরি ও প্রস্তুতি পোর্টাল AllBook.bd-এর সিনিয়র সম্পাদক।
@@ -372,7 +833,8 @@ def build_news_post_html(notice: dict) -> tuple[str, str, str] | None:
 {{
   "is_valid_job_news": true,
   "reject_reason": "",
-  "seo_title": "আকর্ষণীয় ও নির্ভুল বাংলা শিরোনাম (সর্বোচ্চ ৯৫ অক্ষর)",
+  "seo_title": "আকর্ষণীয় ও নির্ভুল বাংলা শিরোনাম (সর্বোচ্চ ৮৫ অক্ষর)",
+  "en_keywords": "Short punchy English SEO keyword subtitle (max 58 chars, e.g. Primary Teacher Job Circular 2027 • Apply & Exam Info)",
   "meta_description": "ঠিক ১৩০-১৪০ অক্ষরের মধ্যে বাংলা SEO বিবরণ।",
   "summary": "৩-৪ লাইনের সহজ ও নির্ভুল মূল সংবাদ।",
   "key_points": ["গুরুত্বপূর্ণ তথ্য ১", "গুরুত্বপূর্ণ তথ্য ২", "গুরুত্বপূর্ণ তথ্য ৩"],
@@ -387,12 +849,36 @@ def build_news_post_html(notice: dict) -> tuple[str, str, str] | None:
     data = json.loads(raw[s : e + 1])
 
     if not data.get("is_valid_job_news", False):
-        print(f"  [SKIPPED BY AI FILTER] {notice['title'][:75]} | Reason: {data.get('reject_reason', 'Not a job circular/exam/result')}")
+        print(f"  [SKIPPED BY AI FILTER] {notice['title'][:75]} | Reason: {data.get('reject_reason', 'Not job news')}")
         return None
 
+    slug = f"job-{notice['id']}"
+    post_title = str(data.get("seo_title") or f"{notice['org_bn']} — {notice['notice_type']}").strip()
+    en_subtitle = str(
+        data.get("en_keywords")
+        or f"{notice['org_en']} • Official Circular, Result & Apply Guide"
+    ).strip()
+    meta_desc = str(
+        data.get("meta_description")
+        or f"{notice['org_bn']}-এর নতুন {notice['notice_type']} প্রকাশিত হয়েছে। বিস্তারিত ও অফিশিয়াল লিংক দেখুন AllBook.bd-এ।"
+    ).strip()
+
+    thumb_url = f"{RAW_BASE}/thumbs/{slug}.webp"
     esc = html_lib.escape
-    post_title = str(data.get("seo_title") or f"{notice['org_bn']} — {notice['notice_type']}: {notice['title'][:65]}").strip()
-    meta_desc = str(data.get("meta_description") or f"{notice['org_bn']}-এর নতুন {notice['notice_type']} প্রকাশিত হয়েছে। বিস্তারিত ও অফিশিয়াল লিংক দেখুন AllBook.bd-এ।").strip()
+
+    ld_json = json.dumps(
+        {
+            "@context": "https://schema.org",
+            "@type": "NewsArticle",
+            "headline": post_title,
+            "description": meta_desc,
+            "image": thumb_url,
+            "author": {"@type": "Organization", "name": "AllBook.bd"},
+            "publisher": {"@type": "Organization", "name": "AllBook.bd"},
+            "inLanguage": "bn",
+        },
+        ensure_ascii=False,
+    )
 
     pts_html = "".join(
         f'<li style="margin-bottom:8px;">{esc(str(p).strip())}</li>'
@@ -400,8 +886,12 @@ def build_news_post_html(notice: dict) -> tuple[str, str, str] | None:
         if str(p).strip()
     )
 
-    body = f"""<div style="font-family:'Kohinoor Bangla','Hind Siliguri',sans-serif;line-height:1.9;color:{BRAND_TEXT};font-size:16.5px;">
+    html_body = f"""<script type="application/ld+json">{ld_json}</script>
+<div style="font-family:'Kohinoor Bangla','Hind Siliguri',sans-serif;line-height:1.9;color:{BRAND_TEXT};font-size:16.5px;">
   <p style="margin:0 0 14px 0;font-weight:500;">{esc(meta_desc)}</p>
+  <div class="separator" style="clear:both;text-align:center;margin:16px 0 20px 0;">
+    <img src="{esc(thumb_url)}" alt="{esc(post_title)}" title="{esc(post_title)}" width="1344" height="756" style="max-width:100%;height:auto;border-radius:12px;box-shadow:0 8px 24px rgba(15,23,42,0.12);" />
+  </div>
   <span><!--more--></span>
   <div style="background:{BRAND_SOFT_BG};border-left:5px solid {BRAND_PRIMARY};border-radius:8px;padding:14px 18px;margin:16px 0 22px 0;">
     <div><strong>প্রতিষ্ঠান:</strong> {esc(notice['org_bn'])}</div>
@@ -426,7 +916,16 @@ def build_news_post_html(notice: dict) -> tuple[str, str, str] | None:
     </ul>
   </div>
 </div>"""
-    return post_title, meta_desc, body
+
+    return {
+        "slug": slug,
+        "notice": notice,
+        "post_title": post_title,
+        "en_subtitle": en_subtitle,
+        "meta_desc": meta_desc,
+        "html_body": html_body,
+        "thumb_url": thumb_url,
+    }
 
 
 def get_blogger_service():
@@ -480,7 +979,7 @@ def send_telegram_and_whatsapp(title: str, notice: dict, post_url: str):
         f"🔔 নতুন {notice['notice_type']} — {notice['org_bn']}\n\n"
         f"📌 {title}\n\n"
         f"👉 বিস্তারিত ও অফিশিয়াল লিংক:\n{post_url}\n\n"
-        f"✅ প্রতিদিন ফ্রি লাইভ এক্সাম ও জব আপডেট পেতে সাথেই থাকুন — AllBook.bd"
+        f"✅ প্রতিদিন ফ্রি লাইভ এক্সাম ও চাকরির আপডেট পেতে সাথেই থাকুন — AllBook.bd"
     )
     tg_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     tg_chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
@@ -528,12 +1027,86 @@ def main():
     parser = argparse.ArgumentParser(description="AllBook.bd All-Sector Govt Job News & Result Monitor")
     parser.add_argument("--dry-run", action="store_true", help="Scan portals and print detected notices only")
     parser.add_argument("--init", action="store_true", help="Seed data/seen_job_notices.json with current notices")
-    parser.add_argument("--run", action="store_true", help="Detect new notices, publish posts, and send push alerts")
+    parser.add_argument("--test-thumb", help="Generate a sample bilingual job thumbnail at the given path")
+    parser.add_argument("--step", choices=["prep", "publish"], help="2-step workflow: prep (filter+thumb) -> publish")
     parser.add_argument("--draft", action="store_true", help="Publish new notices as Blogger drafts")
     parser.add_argument("--max-posts", type=int, default=3, help="Max new posts to publish per run (default: 3)")
     args = parser.parse_args()
 
+    if args.test_thumb:
+        sample_notice = {
+            "id": "dpe-sample",
+            "org_bn": "প্রাথমিক শিক্ষা অধিদপ্তর (DPE)",
+            "org_en": "DPE • PRIMARY TEACHER JOB",
+            "sector": "Primary",
+            "notice_type": "নিয়োগ বিজ্ঞপ্তি",
+            "title": "সরকারি প্রাথমিক বিদ্যালয়ে সহকারী শিক্ষক নিয়োগ বিজ্ঞপ্তি ২০২৭",
+        }
+        generate_job_thumbnail(
+            "sample-job",
+            sample_notice,
+            "প্রাথমিক সহকারী শিক্ষক নিয়োগ বিজ্ঞপ্তি ২০২৭: আবেদন ও বয়সসীমা",
+            "Primary Teacher Govt Job Circular 2027 • Apply & Exam Guide",
+            out_override=Path(args.test_thumb),
+        )
+        return
+
     print(f"=== AllBook.bd All-Sector Job Monitor ({datetime.now(BD_TZ).strftime('%Y-%m-%d %H:%M BD')}) ===")
+
+    if args.step == "publish":
+        if not PENDING_FILE.exists():
+            print("No pending verified job posts to publish.")
+            return
+        pending = json.loads(PENDING_FILE.read_text(encoding="utf-8"))
+        if not pending:
+            PENDING_FILE.unlink(missing_ok=True)
+            print("Pending queue empty.")
+            return
+
+        seen_data = load_seen()
+        blogger = get_blogger_service()
+        published_count = 0
+
+        for pkg in pending:
+            n = pkg["notice"]
+            try:
+                labels = list(dict.fromkeys(n["labels"] + [n["notice_type"]]))
+                body = {
+                    "kind": "blogger#post",
+                    "title": pkg["post_title"],
+                    "content": pkg["html_body"],
+                    "labels": labels,
+                }
+                res = blogger.posts().insert(blogId=BLOG_ID, body=body, isDraft=args.draft).execute()
+                post_url = res.get("url", "https://www.allbook.bd/")
+                print(f"[PUBLISHED {'DRAFT' if args.draft else 'LIVE'}] {pkg['post_title']} -> {post_url}")
+
+                if not args.draft:
+                    send_onesignal_push(
+                        title=f"🔔 {n['notice_type']} — {n['org_bn']}",
+                        message=pkg["post_title"],
+                        url=post_url,
+                    )
+                    send_telegram_and_whatsapp(pkg["post_title"], n, post_url)
+
+                seen_data["published"].append(
+                    {
+                        "id": n["id"],
+                        "title": pkg["post_title"],
+                        "url": post_url,
+                        "thumb": pkg["thumb_url"],
+                        "at": datetime.now(BD_TZ).isoformat(),
+                    }
+                )
+                published_count += 1
+            except Exception as e:
+                print(f"  [ERROR] Failed to publish {n['id']}: {e}")
+
+        save_seen(seen_data)
+        PENDING_FILE.unlink(missing_ok=True)
+        print(f"Done. Published {published_count} verified job/result post(s) with bilingual thumbnails.")
+        return
+
     all_notices = scan_all_portals()
     print(f"\nTotal active official notices scanned: {len(all_notices)}")
 
@@ -554,55 +1127,32 @@ def main():
         print(f"[INIT] Seeded {len(seen_data['seen_ids'])} baseline official notices in {SEEN_FILE}")
         return
 
-    if args.run:
+    if args.step == "prep":
         new_notices = [n for n in all_notices if n["id"] not in seen_set]
         print(f"New unseen official notices found: {len(new_notices)}")
-        if not new_notices:
-            return
-
-        blogger = get_blogger_service()
-        published_count = 0
+        pending = []
 
         for n in new_notices:
             seen_data["seen_ids"].append(n["id"])
             seen_set.add(n["id"])
-
-            if published_count >= args.max_posts:
+            if len(pending) >= args.max_posts:
                 continue
-
             try:
-                built = build_news_post_html(n)
-                if built is None:
+                pkg = build_news_post_package(n)
+                if pkg is None:
                     continue
-                post_title, meta_desc, html_body = built
-                labels = list(dict.fromkeys(n["labels"] + [n["notice_type"]]))
-                body = {"kind": "blogger#post", "title": post_title, "content": html_body, "labels": labels}
-                res = blogger.posts().insert(blogId=BLOG_ID, body=body, isDraft=args.draft).execute()
-                post_url = res.get("url", "https://www.allbook.bd/")
-                print(f"[PUBLISHED {'DRAFT' if args.draft else 'LIVE'}] {post_title} -> {post_url}")
-
-                if not args.draft:
-                    send_onesignal_push(
-                        title=f"🔔 {n['notice_type']} — {n['org_bn']}",
-                        message=post_title,
-                        url=post_url,
-                    )
-                    send_telegram_and_whatsapp(post_title, n, post_url)
-
-                seen_data["published"].append(
-                    {
-                        "id": n["id"],
-                        "title": post_title,
-                        "url": post_url,
-                        "at": datetime.now(BD_TZ).isoformat(),
-                    }
-                )
-                published_count += 1
+                generate_job_thumbnail(pkg["slug"], n, pkg["post_title"], pkg["en_subtitle"])
+                pending.append(pkg)
             except Exception as e:
-                print(f"  [ERROR] Failed to publish {n['id']}: {e}")
+                print(f"  [ERROR] Prep failed for {n['id']}: {e}")
 
         save_seen(seen_data)
-        print(f"Done. Published {published_count} new official job/result post(s).")
+        if pending:
+            PENDING_FILE.write_text(json.dumps(pending, ensure_ascii=False, indent=2), encoding="utf-8")
+            print(f"[PREP] Prepared {len(pending)} verified job post(s) + WebP thumbnails.")
+        else:
+            PENDING_FILE.unlink(missing_ok=True)
+            print("[PREP] No valid new job/exam/result notices to publish.")
 
 
 if __name__ == "__main__":
