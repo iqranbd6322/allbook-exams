@@ -861,12 +861,21 @@ def call_ai_text(prompt: str) -> str:
 
 def generate_article_html(topic: dict) -> str:
     """Ask AI for structured JSON only, then render into our ONE fixed HTML/CSS template."""
+    source_notes = str(topic.get("source_notes", "")).strip()
+    source_block = ""
+    if source_notes:
+        source_block = (
+            "\nনিচের যাচাইকৃত বিসিএস প্রশ্ন ব্যাংক (১০ম–৫০তম বিসিএস) থেকে সংগৃহীত অধ্যায়ভিত্তিক মূল তথ্য ও প্রশ্নোত্তরগুলো "
+            "ভিত্তি হিসেবে ব্যবহার করে নিজের ভাষায় ১০০% মৌলিক, গোছানো ও নির্ভুল আর্টিকেল তৈরি করো (কোনো বই/পিডিএফের নাম উল্লেখ না করে তথ্যগুলো ব্যবহার করো):\n"
+            f"{source_notes}\n"
+        )
+
     prompt = f"""তুমি বাংলাদেশের সবচেয়ে নির্ভরযোগ্য চাকরি প্রস্তুতি ওয়েবসাইট AllBook.bd-এর একজন সিনিয়র সম্পাদক।
 নিচের বিষয়ে ১০০% মৌলিক, তথ্যনির্ভর, নির্ভুল এবং Google AdSense ও SEO-ফ্রেন্ডলি বাংলা আর্টিকেলের কন্টেন্ট শুধুমাত্র একটি valid JSON অবজেক্ট আকারে দাও।
 
 শিরোনাম: {topic['title']}
 মূল আলোচ্য বিষয়: {topic['focus']}
-
+{source_block}
 কঠোর নিয়মাবলি:
 1. শুধুমাত্র valid JSON আউটপুট দাও (কোনো markdown ব্যাকটিক ```json বা বাড়তি লেখা দেবে না, কোনো HTML ট্যাগ দেবে না)।
 2. কোনো কাল্পনিক/ভুয়া পরীক্ষার তারিখ বা কপিরাইটেড PDF ডাউনলোডের কথা লিখবে না।
