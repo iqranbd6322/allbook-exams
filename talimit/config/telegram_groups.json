@@ -1,0 +1,143 @@
+{
+  "site_name": "Talimit.net",
+  "site_url": "https://www.talimit.net",
+  "blogger_blog_id": "4021563000932628611",
+  "main_channel": {
+    "name": "Talimit.net Official Channel",
+    "chat_id": "@talimitnet",
+    "url": "https://t.me/talimitnet",
+    "enabled": true
+  },
+  "admin_notification": {
+    "description": "Private Telegram chat ID for Step-1 Draft-First review alerts (never posts publicly until you review & publish)",
+    "admin_chat_id": "",
+    "enabled": true
+  },
+  "whatsapp_channel": {
+    "name": "Talimit.net WhatsApp Channel",
+    "url": "https://whatsapp.com/channel/0029Vb5Z4oRAInPquIh9rY0w",
+    "include_in_telegram_cta": true
+  },
+  "class_groups": [
+    {
+      "id": "class_1_3",
+      "label_bn": "১ম–৩য় শ্রেণি",
+      "blogger_label": "Class 1-3",
+      "chat_id": "",
+      "invite_url": "",
+      "enabled": true,
+      "keywords": [
+        "১ম শ্রেণি", "২য় শ্রেণি", "৩য় শ্রেণি", "প্রথম শ্রেণি", "দ্বিতীয় শ্রেণি", "তৃতীয় শ্রেণি",
+        "প্রাথমিক", "ইবতেদায়ী ১ম", "ইবতেদায়ী ২য়", "ইবতেদায়ী ৩য়",
+        "class 1", "class 2", "class 3", "primary"
+      ]
+    },
+    {
+      "id": "class_4_5",
+      "label_bn": "৪র্থ–৫ম শ্রেণি",
+      "blogger_label": "Class 4-5",
+      "chat_id": "",
+      "invite_url": "",
+      "enabled": true,
+      "keywords": [
+        "৪র্থ শ্রেণি", "৫ম শ্রেণি", "চতুর্থ শ্রেণি", "পঞ্চম শ্রেণি",
+        "ইবতেদায়ী", "ইবতেদায়ি", "এবতেদায়ী", "প্রাথমিক বৃত্তি", "পঞ্চম শ্রেণির বৃত্তি",
+        "class 4", "class 5", "ebtedayee", "ibtedayee"
+      ]
+    },
+    {
+      "id": "class_6",
+      "label_bn": "৬ষ্ঠ শ্রেণি",
+      "blogger_label": "Class 6",
+      "chat_id": "",
+      "invite_url": "",
+      "enabled": true,
+      "keywords": [
+        "৬ষ্ঠ শ্রেণি", "ষষ্ঠ শ্রেণি", "৬ষ্ঠ", "class 6", "class six"
+      ]
+    },
+    {
+      "id": "class_7",
+      "label_bn": "৭ম শ্রেণি",
+      "blogger_label": "Class 7",
+      "chat_id": "",
+      "invite_url": "",
+      "enabled": true,
+      "keywords": [
+        "৭ম শ্রেণি", "সপ্তম শ্রেণি", "৭ম", "class 7", "class seven"
+      ]
+    },
+    {
+      "id": "class_8",
+      "label_bn": "৮ম শ্রেণি",
+      "blogger_label": "Class 8",
+      "chat_id": "",
+      "invite_url": "",
+      "enabled": true,
+      "keywords": [
+        "৮ম শ্রেণি", "অষ্টম শ্রেণি", "৮ম", "জেএসসি", "জেডিসি", "জুনিয়র বৃত্তি",
+        "class 8", "class eight", "jsc", "jdc"
+      ]
+    },
+    {
+      "id": "class_9_10_ssc_dakhil",
+      "label_bn": "৯ম–১০ম / এসএসসি / দাখিল",
+      "blogger_label": "SSC Class 9 -10",
+      "chat_id": "",
+      "invite_url": "",
+      "enabled": true,
+      "keywords": [
+        "৯ম শ্রেণি", "১০ম শ্রেণি", "নবম", "দশম", "এসএসসি", "এস.এস.সি", "দাখিল", "মাধ্যমিক",
+        "class 9", "class 10", "ssc", "dakhil"
+      ]
+    },
+    {
+      "id": "alim_hsc",
+      "label_bn": "আলিম / এইচএসসি",
+      "blogger_label": "HSC & Alim",
+      "chat_id": "",
+      "invite_url": "",
+      "enabled": true,
+      "keywords": [
+        "একাদশ", "দ্বাদশ", "এইচএসসি", "এইচ.এস.সি", "আলিম", "উচ্চ মাধ্যমিক", "উচ্চমাধ্যমিক",
+        "class 11", "class 12", "hsc", "alim"
+      ]
+    },
+    {
+      "id": "fazil",
+      "label_bn": "ফাজিল",
+      "blogger_label": "Fazil",
+      "chat_id": "",
+      "invite_url": "",
+      "enabled": true,
+      "keywords": [
+        "ফাজিল", "ফাযিল", "কামিল", "ইসলামি আরবি বিশ্ববিদ্যালয়", "আরবি বিশ্ববিদ্যালয়",
+        "fazil", "kamil", "iau"
+      ]
+    },
+    {
+      "id": "honours",
+      "label_bn": "অনার্স",
+      "blogger_label": "Honours",
+      "chat_id": "",
+      "invite_url": "",
+      "enabled": true,
+      "keywords": [
+        "অনার্স", "স্নাতক (সম্মান)", "স্নাতক সম্মান", "মাস্টার্স",
+        "honours", "honors", "hons", "masters"
+      ]
+    },
+    {
+      "id": "degree",
+      "label_bn": "ডিগ্রি",
+      "blogger_label": "Degree",
+      "chat_id": "",
+      "invite_url": "",
+      "enabled": true,
+      "keywords": [
+        "ডিগ্রি", "ডিগ্রী", "স্নাতক (পাস)", "স্নাতক পাস", "বিএ", "বিএসএস", "বিবিএস", "বিএসসি",
+        "degree", "pass course"
+      ]
+    }
+  ]
+}

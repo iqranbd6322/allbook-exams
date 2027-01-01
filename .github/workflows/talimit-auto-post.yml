@@ -1,0 +1,81 @@
+name: Talimit.net Official Routine, Syllabus & Stipend Auto-Post Bot
+
+on:
+  # NOTE: Automatic schedule is paused until talimit.net Blogger access & user live approval are confirmed.
+  # Uncomment the schedule below once approved:
+  # schedule:
+  #   - cron: '30 */3 * * *'
+  workflow_dispatch:
+    inputs:
+      draft_mode:
+        description: 'Save new posts as Blogger Draft? (true/false — default true for safety)'
+        required: false
+        default: 'true'
+      max_posts:
+        description: 'Max new posts per run (default 2)'
+        required: false
+        default: '2'
+
+permissions:
+  contents: write
+
+jobs:
+  talimit-auto-post:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: pip install --quiet google-api-python-client google-auth pillow pypdf
+
+      - name: Step 1 — Scan 7 official education portals, strict filter & generate WebP thumbnails
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          python -m talimit.bot --step prep --max-posts "${{ github.event.inputs.max_posts || '2' }}"
+
+      - name: Step 2 — Commit & push generated talimit.net WebP thumbnails before publishing
+        run: |
+          git config user.name "Talimit Auto-Post Bot"
+          git config user.email "bot@talimit.net"
+          if [ -n "$(git status --porcelain talimit/thumbs/)" ]; then
+            git add talimit/thumbs/
+            git commit -m "chore(talimit): add auto-generated WebP thumbnail"
+            git push
+          fi
+
+      - name: Step 3 — Publish verified posts to talimit.net & smart-route to Telegram
+        env:
+          TALIMIT_BLOGGER_BLOG_ID: "4021563000932628611"
+          TALIMIT_BLOGGER_CLIENT_ID: ${{ secrets.TALIMIT_BLOGGER_CLIENT_ID }}
+          TALIMIT_BLOGGER_CLIENT_SECRET: ${{ secrets.TALIMIT_BLOGGER_CLIENT_SECRET }}
+          TALIMIT_BLOGGER_REFRESH_TOKEN: ${{ secrets.TALIMIT_BLOGGER_REFRESH_TOKEN }}
+          BLOGGER_CLIENT_ID: ${{ secrets.BLOGGER_CLIENT_ID }}
+          BLOGGER_CLIENT_SECRET: ${{ secrets.BLOGGER_CLIENT_SECRET }}
+          BLOGGER_REFRESH_TOKEN: ${{ secrets.BLOGGER_REFRESH_TOKEN }}
+          TALIMIT_TELEGRAM_BOT_TOKEN: ${{ secrets.TALIMIT_TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TALIMIT_ADMIN_CHAT_ID: ${{ secrets.TALIMIT_ADMIN_CHAT_ID }}
+        run: |
+          ARGS="--step publish"
+          if [ "${{ github.event.inputs.draft_mode }}" != "false" ]; then
+            ARGS="$ARGS --draft"
+          fi
+          python -m talimit.bot $ARGS
+
+      - name: Step 4 — Save updated talimit.net seen notices tracker
+        run: |
+          git config user.name "Talimit Auto-Post Bot"
+          git config user.email "bot@talimit.net"
+          if [ -n "$(git status --porcelain talimit/data/seen_notices.json)" ]; then
+            git add talimit/data/seen_notices.json
+            git commit -m "chore(talimit): update seen official notices"
+            git push
+          fi
