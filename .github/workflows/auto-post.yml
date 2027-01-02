@@ -29,8 +29,10 @@ jobs:
         with:
           python-version: '3.12'
 
-      - name: Install dependencies
-        run: pip install --quiet google-api-python-client google-auth pillow
+      - name: Install dependencies & Bengali fonts
+        run: |
+          pip install --quiet google-api-python-client google-auth pillow
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-noto-core fonts-beng && fc-cache -f >/dev/null 2>&1 || true
 
       - name: Step 1 — Generate branded 1344x756 WebP thumbnail
         run: python scripts/auto_post_bot.py --step thumb

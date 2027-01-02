@@ -250,6 +250,8 @@ def build_exam_thumbnail_html(exam_meta: dict) -> str:
     min_bn = to_bn(exam_meta["minutes"])
     neg_bn = to_bn(f"{exam_meta['neg_mark']:.2f}")
     short_tag_esc = html_lib.escape(exam_meta["short_tag"])
+    tlen = len(exam_meta["title_prefix"])
+    h1_size = "56px" if tlen <= 30 else ("48px" if tlen <= 44 else "42px")
 
     return f"""<!DOCTYPE html>
 <html lang="bn">
@@ -264,7 +266,7 @@ def build_exam_thumbnail_html(exam_meta: dict) -> str:
     width: 1344px;
     height: 756px;
     overflow: hidden;
-    font-family: 'Hind Siliguri', 'Noto Sans Bengali', sans-serif;
+    font-family: 'Hind Siliguri', 'Noto Sans Bengali', 'Lohit Bengali', 'Nirmala UI', sans-serif;
     background: #064e3b;
   }}
   .canvas {{
@@ -336,8 +338,8 @@ def build_exam_thumbnail_html(exam_meta: dict) -> str:
     margin-bottom: 18px;
   }}
   .headline {{
-    font-size: 60px;
-    line-height: 1.2;
+    font-size: {h1_size};
+    line-height: 1.22;
     font-weight: 700;
     color: #ffffff;
     margin-bottom: 24px;
@@ -448,14 +450,17 @@ def generate_exam_thumbnail(exam_meta: dict) -> Path:
                 "--disable-gpu",
                 "--no-sandbox",
                 "--hide-scrollbars",
+                "--force-device-scale-factor=1",
+                "--font-render-hinting=none",
+                "--virtual-time-budget=8000",
                 "--window-size=1344,756",
                 f"--screenshot={png_path}",
                 html_path.as_uri(),
             ]
-            subprocess.run(cmd, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=45)
+            subprocess.run(cmd, check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=60)
             if png_path.exists() and png_path.stat().st_size > 1000:
-                img = Image.open(png_path).convert("RGB").resize((1344, 756), Image.LANCZOS)
-                img.save(out_path, "WEBP", quality=88, method=6)
+                img = Image.open(png_path).convert("RGB").resize((1344, 756), Image.Resampling.LANCZOS)
+                img.save(out_path, "WEBP", quality=90, method=6)
                 print(f"[THUMB] Generated Chrome WebP: {out_path}")
                 return out_path
 
@@ -555,14 +560,36 @@ def render_live_exam_post_html(exam_meta: dict, questions: list[dict], thumb_url
         "medals": ["🥇 ", "🥈 ", "🥉 "],
     }, ensure_ascii=True).replace("</", "<\\/")
 
-    return f"""<div style="text-align:center;margin-bottom:18px;">
+    exam_meta_desc = (
+        f"{exam_meta['title_prefix']} ({day_bn}, {date_bn}): "
+        f"{count_bn}টি যাচাইকৃত MCQ, {min_bn} মিনিট সময়, রেফারেন্স ও ব্যাখ্যাসহ লাইভ মেরিট লিস্ট — AllBook.bd।"
+    )
+    if len(exam_meta_desc) > 155:
+        exam_meta_desc = exam_meta_desc[:152].rstrip(" ,;:-—–") + "।"
+    exam_ld_json = json.dumps(
+        {
+            "@context": "https://schema.org",
+            "@type": "BlogPosting",
+            "headline": exam_meta["full_title"],
+            "description": exam_meta_desc,
+            "image": thumb_url,
+            "author": {"@type": "Organization", "name": "AllBook.bd"},
+            "publisher": {"@type": "Organization", "name": "AllBook.bd"},
+            "inLanguage": "bn",
+        },
+        ensure_ascii=False,
+    ).replace("</", "<\\/")
+
+    return f"""<script type="application/ld+json">{exam_ld_json}</script>
+<p style="font-size:16.5px;line-height:1.8;color:#1f2937;font-weight:500;margin:0 0 14px 0;">{html_lib.escape(exam_meta_desc)}</p>
+<div style="text-align:center;margin-bottom:18px;">
   <img alt="{safe_title}" border="0" data-original-height="756" data-original-width="1344" src="{thumb_url}" title="{safe_title}" style="max-width:100%;height:auto;border-radius:12px;"/>
 </div>
+<span><!--more--></span>
 
 <p style="font-size:17px;line-height:1.8;color:#1f2937;">
   সরকারি চাকরি প্রস্তুতির ধারাবাহিকতা বজায় রাখতে <strong>AllBook.bd</strong>-এর নিয়মিত আয়োজন <strong>দৈনিক লাইভ এমসিকিউ এক্সাম ({day_bn}, {date_bn})</strong>-এ আপনাকে স্বাগতম। আজকের পরীক্ষায় বিগত সালের বিসিএস, প্রাথমিক সহকারী শিক্ষক নিয়োগ, নিবন্ধন ও ব্যাংক পরীক্ষার প্রশ্ন অ্যানালাইসিস করে বাছাইকৃত <strong>{count_bn}টি ১০০% যাচাইকৃত প্রশ্ন</strong> রাখা হয়েছে। প্রতিটি প্রশ্নের নিচে <strong>পরীক্ষার রেফারেন্স, নির্ভরযোগ্য সোর্স প্ল্যাটফর্ম ও নির্ভুল ব্যাখ্যা</strong> যুক্ত আছে।
 </p>
-<span><!--more--></span>
 
 <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-left:5px solid #097969;border-radius:10px;padding:16px 18px;margin:18px 0;font-size:15.5px;line-height:1.75;color:#1f2937;text-align:left;">
   <div style="font-weight:700;color:#065f46;font-size:17px;margin-bottom:6px;">📋 আজকের লাইভ এক্সামের নিয়মাবলি ও প্রশ্ন বণ্টন</div>
